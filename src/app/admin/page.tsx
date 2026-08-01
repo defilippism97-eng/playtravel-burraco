@@ -1,0 +1,47 @@
+import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+
+export const metadata = { title: "Amministrazione" };
+
+export default async function AdminDashboardPage() {
+  const pendingCount = await prisma.user.count({
+    where: { approvalStatus: "PENDING" },
+  });
+
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
+      <h1 className="text-2xl font-semibold">Dashboard amministrazione</h1>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Link href="/admin/utenti">
+          <Card className="h-full transition-colors hover:bg-muted/50">
+            <CardHeader>
+              <CardTitle>Utenti</CardTitle>
+              <CardDescription>
+                {pendingCount > 0
+                  ? `${pendingCount} richieste in attesa di approvazione`
+                  : "Nessuna richiesta in attesa"}
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        </Link>
+        <Link href="/admin/tornei">
+          <Card className="h-full transition-colors hover:bg-muted/50">
+            <CardHeader>
+              <CardTitle>Tornei</CardTitle>
+              <CardDescription>
+                Crea e gestisci i tornei, gli iscritti, lo shuffle e i
+                reminder.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        </Link>
+      </div>
+    </div>
+  );
+}

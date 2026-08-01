@@ -1,0 +1,214 @@
+// Prisma schema — playtravel-burraco.it
+// Learn more: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum Level {
+  AMATORE
+  INTERMEDIO
+  PROFESSIONISTA
+}
+
+enum RegistrationStatus {
+  ACTIVE
+  CANCELLED
+}
+
+enum TournamentStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+}
+
+// --- Auth.js (NextAuth) ---
+
+model User {
+  id                String         @id @default(cuid())
+  email             String         @unique
+  emailVerified     DateTime?
+  passwordHash      String? // null se login solo Google
+  name              String
+  image             String?
+  role              Role           @default(USER)
+  approvalStatus    ApprovalStatus @default(PENDING)
+  privacyAcceptedAt DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  accounts      Account[]
+  sessions      Session[]
+  players       Player[]       @relation("PlayerCreatedBy")
+  registrations Registration[] @relation("RegisteredBy")
+  emailLogs     EmailLog[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// --- Impostazioni applicazione ---
+
+model AppSettings {
+  id                 Int     @id @default(1)
+  autoApproveSignups Boolean @default(false)
+}
+
+// --- Tornei ---
+
+model Tournament {
+  id               String           @id @default(cuid())
+  title            String
+  dateTime         DateTime
+  location         String
+  address          String
+  lat              Float?
+  lng              Float?
+  posterImageUrl   String?
+  format           String // tipologia torneo, testo libero admin
+  infoText         String? // altre info (cena, pause, ecc.)
+  tableCount       Int
+  seatsPerTable    Int              @default(4)
+  registrationOpen Boolean          @default(true)
+  status           TournamentStatus @default(DRAFT)
+  reminderSentAt   DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  tables        TournamentTable[]
+  pairs         Pair[]
+  registrations Registration[]
+  emailLogs     EmailLog[]
+}
+
+model TournamentTable {
+  id           String @id @default(cuid())
+  tournamentId String
+  number       Int
+
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  pairs      Pair[]
+
+  @@unique([tournamentId, number])
+}
+
+// --- Anagrafica persone (rubrica di un utente) ---
+
+model Player {
+  id                String   @id @default(cuid())
+  createdByUserId   String
+  firstName         String
+  lastName          String
+  phone             String
+  level             Level
+  linkedUserId      String? // se la persona è anche account piattaforma
+  consentDeclaredAt DateTime // consenso dichiarato da chi la anagrafa
+  createdAt         DateTime @default(now())
+
+  createdBy     User           @relation("PlayerCreatedBy", fields: [createdByUserId], references: [id])
+  registrations Registration[]
+
+  @@index([createdByUserId])
+}
+
+// --- Coppia: unità di piazzamento al tavolo ---
+
+model Pair {
+  id           String  @id @default(cuid())
+  tournamentId String
+  tableId      String?
+  slot         Int? // 1 o 2 = quale coppia al tavolo
+
+  tournament    Tournament       @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  table         TournamentTable? @relation(fields: [tableId], references: [id])
+  registrations Registration[]
+
+  @@unique([tableId, slot])
+  @@index([tournamentId])
+}
+
+// --- Registrazione: un posto della coppia ---
+
+model Registration {
+  id                  String             @id @default(cuid())
+  tournamentId        String
+  pairId              String
+  seatInPair          Int // 1 o 2
+  playerId            String
+  registeredByUserId  String
+  declaredLevel       Level // livello dichiarato in fase di iscrizione (snapshot)
+  allowReassignment   Boolean            @default(true)
+  status              RegistrationStatus @default(ACTIVE)
+  createdAt           DateTime           @default(now())
+
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  pair         Pair       @relation(fields: [pairId], references: [id], onDelete: Cascade)
+  player       Player     @relation(fields: [playerId], references: [id])
+  registeredBy User       @relation("RegisteredBy", fields: [registeredByUserId], references: [id])
+
+  @@unique([pairId, seatInPair])
+  @@unique([tournamentId, playerId])
+}
+
+// --- Log invii email (audit, evita doppi invii) ---
+
+model EmailLog {
+  id           String   @id @default(cuid())
+  tournamentId String?
+  userId       String?
+  type         String // approval | rejection | reminder
+  sentAt       DateTime @default(now())
+  success      Boolean
+
+  tournament Tournament? @relation(fields: [tournamentId], references: [id], onDelete: SetNull)
+  user       User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
