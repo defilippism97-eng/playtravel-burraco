@@ -1,0 +1,71 @@
+import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+
+export const metadata = { title: "Tornei" };
+
+const statusLabel: Record<string, string> = {
+  DRAFT: "Bozza",
+  PUBLISHED: "Pubblicato",
+  CLOSED: "Chiuso",
+};
+
+export default async function AdminTorneiPage() {
+  const tournaments = await prisma.tournament.findMany({
+    orderBy: { dateTime: "desc" },
+  });
+
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">Tornei</h1>
+        <Button asChild>
+          <Link href="/admin/tornei/nuovo">Nuovo torneo</Link>
+        </Button>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Tutti i tornei</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col divide-y">
+          {tournaments.length === 0 && (
+            <p className="py-4 text-sm text-muted-foreground">
+              Nessun torneo creato.
+            </p>
+          )}
+          {tournaments.map((t) => (
+            <Link
+              key={t.id}
+              href={`/admin/tornei/${t.id}`}
+              className="flex items-center justify-between py-3 hover:bg-muted/50"
+            >
+              <div>
+                <p className="font-medium">{t.title}</p>
+                <p className="text-sm text-muted-foreground">
+                  {new Intl.DateTimeFormat("it-IT", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  }).format(t.dateTime)}{" "}
+                  · {t.location}
+                </p>
+              </div>
+              <Badge
+                variant={t.status === "PUBLISHED" ? "default" : "secondary"}
+              >
+                {statusLabel[t.status]}
+              </Badge>
+            </Link>
+          ))}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
