@@ -10,6 +10,7 @@ import {
   applyShuffleProposal,
   type ShuffleProposal,
 } from "@/lib/shuffle";
+import { ReminderEmail } from "@emails/reminder-email";
 
 export async function previewShuffle(tournamentId: string): Promise<ShuffleProposal> {
   await requireAdmin();
@@ -45,7 +46,14 @@ export async function sendReminder(tournamentId: string) {
     const ok = await sendEmail({
       to: email,
       subject: `Promemoria torneo: ${tournament.title}`,
-      html: `<p>Ciao,</p><p>Ti ricordiamo che il torneo <strong>${tournament.title}</strong> si terrà ${formatTournamentDateTime(tournament.dateTime)} presso ${tournament.location} (${tournament.address}).</p><p>${tournament.format}</p>${tournament.infoText ? `<p>${tournament.infoText}</p>` : ""}<p>A presto!</p>`,
+      react: ReminderEmail({
+        title: tournament.title,
+        dateTimeFormatted: formatTournamentDateTime(tournament.dateTime),
+        location: tournament.location,
+        address: tournament.address,
+        format: tournament.format,
+        infoText: tournament.infoText,
+      }),
       type: "reminder",
       tournamentId,
     });

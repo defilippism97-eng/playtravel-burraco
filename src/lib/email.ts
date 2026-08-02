@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import type { ReactElement } from "react";
 import { prisma } from "@/lib/prisma";
 
 const FROM = process.env.EMAIL_FROM ?? "Playtravel Burraco <onboarding@resend.dev>";
@@ -12,7 +13,7 @@ function getClient() {
 type SendArgs = {
   to: string;
   subject: string;
-  html: string;
+  react: ReactElement;
   type: string;
   userId?: string;
   tournamentId?: string;
@@ -21,7 +22,7 @@ type SendArgs = {
 export async function sendEmail({
   to,
   subject,
-  html,
+  react,
   type,
   userId,
   tournamentId,
@@ -35,7 +36,7 @@ export async function sendEmail({
     );
   } else {
     try {
-      await client.emails.send({ from: FROM, to, subject, html });
+      await client.emails.send({ from: FROM, to, subject, react });
       success = true;
     } catch (error) {
       console.error(`[email] invio "${type}" a ${to} fallito`, error);
