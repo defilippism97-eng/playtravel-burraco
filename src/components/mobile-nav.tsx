@@ -26,7 +26,12 @@ export function MobileNav({
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="sm:hidden" aria-label="Menu">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="text-brand-cream hover:bg-brand-cream/10 hover:text-brand-cream sm:hidden"
+          aria-label="Menu"
+        >
           <Menu />
         </Button>
       </SheetTrigger>

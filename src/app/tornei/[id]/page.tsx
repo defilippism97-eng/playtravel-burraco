@@ -94,8 +94,12 @@ export default async function TorneoPage({
                 Iscriviti al torneo
               </Link>
             </Button>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span
+                className={`inline-block size-1.5 rounded-full ${occupiedPairSlots < totalPairSlots ? "bg-brand-green" : "bg-brand-red"}`}
+              />
               {occupiedPairSlots} / {totalPairSlots} coppie iscritte
+              {occupiedPairSlots < totalPairSlots ? " · posti liberi" : " · al completo"}
             </p>
           </div>
         </div>

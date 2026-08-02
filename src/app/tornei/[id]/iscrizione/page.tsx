@@ -72,17 +72,20 @@ export default async function IscrizionePage({
                   const pair = table.pairs.find((p) => p.slot === slot);
                   const registrations = pair?.registrations ?? [];
 
+                  const isFree = registrations.length === 0;
+
                   return (
                     <div
                       key={slot}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2"
+                      className={`flex flex-wrap items-center justify-between gap-2 rounded-md border p-2 ${isFree ? "border-l-2 border-l-brand-green" : ""}`}
                     >
                       <div className="flex flex-col gap-1">
                         <span className="text-xs font-medium text-muted-foreground">
                           Coppia {slot}
                         </span>
-                        {registrations.length === 0 && (
-                          <span className="text-sm text-muted-foreground">
+                        {isFree && (
+                          <span className="flex items-center gap-1.5 text-sm text-brand-green">
+                            <span className="inline-block size-1.5 rounded-full bg-brand-green" />
                             Libera
                           </span>
                         )}

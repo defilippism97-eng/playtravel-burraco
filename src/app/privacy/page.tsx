@@ -6,7 +6,7 @@ export default function PrivacyPage() {
       <h1>Informativa sul trattamento dei dati personali</h1>
       <p className="text-sm text-muted-foreground">
         Informativa resa ai sensi degli articoli 13 e 14 del Regolamento (UE)
-        2016/679 (&quot;GDPR&quot;) agli utenti del sito playtravel-burraco.it.
+        2016/679 (&quot;GDPR&quot;) agli utenti del sito playtravel.fun.
       </p>
 
       <h2>1. Titolare del trattamento</h2>

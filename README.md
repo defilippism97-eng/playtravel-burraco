@@ -52,4 +52,4 @@ Vedi `.env.example`. In produzione (Vercel):
 
 ## Deploy
 
-Vedi le istruzioni fornite al momento del primo deploy per il collegamento del dominio `playtravel-burraco.it` su Vercel.
+Live su **https://playtravel-burraco.vercel.app**, con dominio custom `playtravel.fun` collegato su Vercel.

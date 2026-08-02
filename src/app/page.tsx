@@ -3,6 +3,7 @@ import Image from "next/image";
 import { prisma } from "@/lib/prisma";
 import { formatTournamentDateTime } from "@/lib/datetime";
 import { Badge } from "@/components/ui/badge";
+import { HomeHero } from "@/components/home-hero";
 
 export default async function Home() {
   const now = new Date();
@@ -19,23 +20,19 @@ export default async function Home() {
   ]);
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Calendario tornei</h1>
-        <p className="text-muted-foreground">
-          Tutti i tornei di burraco organizzati dall&apos;associazione.
-        </p>
+    <div className="flex flex-col">
+      <HomeHero />
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-10">
+        <TournamentGrid
+          title="Prossimi tornei"
+          tournaments={upcoming}
+          emptyLabel="Nessun torneo in programma al momento."
+        />
+
+        {past.length > 0 && (
+          <TournamentGrid title="Tornei passati" tournaments={past} muted />
+        )}
       </div>
-
-      <TournamentGrid
-        title="Prossimi tornei"
-        tournaments={upcoming}
-        emptyLabel="Nessun torneo in programma al momento."
-      />
-
-      {past.length > 0 && (
-        <TournamentGrid title="Tornei passati" tournaments={past} muted />
-      )}
     </div>
   );
 }
