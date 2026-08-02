@@ -16,7 +16,7 @@ export function HomeHero() {
           Associazione di burraco
         </p>
         <h1 className="max-w-xl font-[family-name:var(--font-display)] text-4xl font-semibold leading-[1.1] text-brand-cream text-balance sm:text-5xl">
-          Gioca in vacanza con noi
+          Gioca e divertiti con noi
         </h1>
         <p className="max-w-md text-brand-cream/75">
           Il calendario dei nostri tornei di burraco: trova la prossima
