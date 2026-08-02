@@ -1,4 +1,3 @@
-import "server-only";
 import { auth } from "@/auth";
 
 // Il gating principale avviene in src/proxy.ts (controllo ottimistico sul

@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Playtravel Burraco
 
-## Getting Started
+App per la gestione dei tornei di burraco dell'associazione: calendario pubblico, iscrizioni con approvazione admin, prenotazione tavoli, shuffle per livello, reminder via email.
 
-First, run the development server:
+Stack: Next.js 16 (App Router) · Prisma 7 · PostgreSQL (Neon in produzione) · Auth.js v5 · Resend · Vercel Blob.
+
+## Setup locale
+
+```bash
+npm install
+cp .env.example .env   # poi compila i valori (vedi sotto)
+```
+
+### Database locale
+
+In sviluppo si usa un Postgres locale gestito dalla CLI di Prisma (nessun account cloud richiesto):
+
+```bash
+npx prisma dev -d --name burraco-dev   # avvia un Postgres locale, stampa la connection string
+```
+
+Copia la connection string stampata in `DATABASE_URL` (e `DIRECT_URL`) in `.env`.
+
+**Nota sul workflow di migrazione in locale**: il server locale di `prisma dev` non supporta correttamente il meccanismo di *shadow database* usato da `prisma migrate dev` (le nuove migrazioni falliscono con errori tipo `type "X" already exists`). Il workflow che funziona è:
+
+```bash
+# dopo aver modificato prisma/schema.prisma:
+npx prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --script \
+  > prisma/migrations/$(date -u +%Y%m%d%H%M%S)_nome_migrazione/migration.sql
+npx prisma migrate deploy
+npx prisma generate
+```
+
+(`migrate diff` calcola l'SQL offline senza toccare il database; `migrate deploy` applica le migrazioni già scritte, senza bisogno di uno shadow database — è lo stesso comando usato in produzione.)
+
+In alternativa, per iterare rapidamente senza generare una migrazione ad ogni modifica, si può usare `npx prisma db push` e generare la migrazione "vera" solo a fine lavoro.
+
+### Avvio
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Variabili d'ambiente
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Vedi `.env.example`. In produzione (Vercel):
+- `DATABASE_URL` / `DIRECT_URL`: da Neon (connessione pooled per l'app, diretta per riferimento).
+- `AUTH_SECRET`: `npx auth secret`.
+- `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET`: da Google Cloud Console (OAuth Client ID, tipo "Web application").
+- `RESEND_API_KEY`, `EMAIL_FROM`: da Resend, dominio verificato.
+- `BLOB_READ_WRITE_TOKEN`: da Vercel Blob (Storage → Create → Blob).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Deploy
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Vedi le istruzioni fornite al momento del primo deploy per il collegamento del dominio `playtravel-burraco.it` su Vercel.

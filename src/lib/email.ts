@@ -1,4 +1,3 @@
-import "server-only";
 import { Resend } from "resend";
 import { prisma } from "@/lib/prisma";
 

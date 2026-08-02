@@ -1,3 +1,6 @@
+-- CreateSchema
+CREATE SCHEMA IF NOT EXISTS "public";
+
 -- CreateEnum
 CREATE TYPE "Role" AS ENUM ('USER', 'ADMIN');
 
@@ -6,9 +9,6 @@ CREATE TYPE "ApprovalStatus" AS ENUM ('PENDING', 'APPROVED', 'REJECTED');
 
 -- CreateEnum
 CREATE TYPE "Level" AS ENUM ('AMATORE', 'INTERMEDIO', 'PROFESSIONISTA');
-
--- CreateEnum
-CREATE TYPE "RegistrationStatus" AS ENUM ('ACTIVE', 'CANCELLED');
 
 -- CreateEnum
 CREATE TYPE "TournamentStatus" AS ENUM ('DRAFT', 'PUBLISHED', 'CLOSED');
@@ -140,7 +140,6 @@ CREATE TABLE "Registration" (
     "registeredByUserId" TEXT NOT NULL,
     "declaredLevel" "Level" NOT NULL,
     "allowReassignment" BOOLEAN NOT NULL DEFAULT true,
-    "status" "RegistrationStatus" NOT NULL DEFAULT 'ACTIVE',
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "Registration_pkey" PRIMARY KEY ("id")
@@ -226,3 +225,4 @@ ALTER TABLE "EmailLog" ADD CONSTRAINT "EmailLog_tournamentId_fkey" FOREIGN KEY (
 
 -- AddForeignKey
 ALTER TABLE "EmailLog" ADD CONSTRAINT "EmailLog_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+

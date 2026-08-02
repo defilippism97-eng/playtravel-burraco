@@ -27,11 +27,6 @@ enum Level {
   PROFESSIONISTA
 }
 
-enum RegistrationStatus {
-  ACTIVE
-  CANCELLED
-}
-
 enum TournamentStatus {
   DRAFT
   PUBLISHED
@@ -179,16 +174,15 @@ model Pair {
 // --- Registrazione: un posto della coppia ---
 
 model Registration {
-  id                  String             @id @default(cuid())
+  id                  String   @id @default(cuid())
   tournamentId        String
   pairId              String
   seatInPair          Int // 1 o 2
   playerId            String
   registeredByUserId  String
   declaredLevel       Level // livello dichiarato in fase di iscrizione (snapshot)
-  allowReassignment   Boolean            @default(true)
-  status              RegistrationStatus @default(ACTIVE)
-  createdAt           DateTime           @default(now())
+  allowReassignment   Boolean  @default(true)
+  createdAt           DateTime @default(now())
 
   tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
   pair         Pair       @relation(fields: [pairId], references: [id], onDelete: Cascade)
