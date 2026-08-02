@@ -1,18 +1,25 @@
 import Link from "next/link";
 import { auth, signOut } from "@/auth";
 import { Button } from "@/components/ui/button";
+import { MobileNav } from "@/components/mobile-nav";
 
 export async function SiteHeader() {
   const session = await auth();
   const user = session?.user;
 
+  async function signOutAction() {
+    "use server";
+    await signOut({ redirectTo: "/" });
+  }
+
   return (
     <header className="border-b bg-background sticky top-0 z-40">
       <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-        <Link href="/" className="font-semibold tracking-tight">
+        <Link href="/" className="truncate font-semibold tracking-tight">
           Playtravel Burraco
         </Link>
-        <nav className="flex items-center gap-2">
+
+        <nav className="hidden items-center gap-2 sm:flex">
           <Button asChild variant="ghost" size="sm">
             <Link href="/">Tornei</Link>
           </Button>
@@ -27,12 +34,7 @@ export async function SiteHeader() {
             </Button>
           )}
           {user ? (
-            <form
-              action={async () => {
-                "use server";
-                await signOut({ redirectTo: "/" });
-              }}
-            >
+            <form action={signOutAction}>
               <Button type="submit" variant="outline" size="sm">
                 Esci
               </Button>
@@ -43,6 +45,12 @@ export async function SiteHeader() {
             </Button>
           )}
         </nav>
+
+        <MobileNav
+          isAuthenticated={!!user}
+          isAdmin={user?.role === "ADMIN"}
+          signOutAction={signOutAction}
+        />
       </div>
     </header>
   );

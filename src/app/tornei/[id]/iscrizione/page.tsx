@@ -75,7 +75,7 @@ export default async function IscrizionePage({
                   return (
                     <div
                       key={slot}
-                      className="flex items-center justify-between rounded-md border p-2"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2"
                     >
                       <div className="flex flex-col gap-1">
                         <span className="text-xs font-medium text-muted-foreground">
