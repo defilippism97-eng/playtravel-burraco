@@ -1,24 +1,36 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { formatTournamentDateTime } from "@/lib/datetime";
+import { formatTournamentDateTime, formatDateRange } from "@/lib/datetime";
 import { HomeHero } from "@/components/home-hero";
 import { Badge } from "@/components/ui/badge";
 import { FocalImage } from "@/components/focal-image";
 import { venueLabel } from "@/lib/tournament-venue";
 import { getPageContent } from "@/lib/page-content";
 import { homeContentSchema, defaultHomeContent } from "@/lib/validation/page-content";
-import { formatDateRange } from "@/lib/datetime";
+
+type FeaturedEvent = {
+  key: string;
+  href: string;
+  eyebrow: "Torneo" | "Vacanza";
+  title: string;
+  subtitle: string;
+  location?: string;
+  poster: { url: string; focalX: number; focalY: number } | null;
+  date: Date;
+};
 
 export default async function Home() {
-  const [nextTournament, nextTrip, homeContent] = await Promise.all([
-    prisma.tournament.findFirst({
+  const [tournaments, trips, homeContent] = await Promise.all([
+    prisma.tournament.findMany({
       where: { status: "PUBLISHED", dateTime: { gte: new Date() } },
       orderBy: { dateTime: "asc" },
+      take: 5,
       include: { posterMedia: true, venue: true },
     }),
-    prisma.trip.findFirst({
+    prisma.trip.findMany({
       where: { status: "PUBLISHED", dateEnd: { gte: new Date() } },
       orderBy: { dateStart: "asc" },
+      take: 5,
       include: { posterMedia: true },
     }),
     getPageContent("HOME", homeContentSchema, defaultHomeContent),
@@ -26,6 +38,31 @@ export default async function Home() {
   const heroMedia = homeContent.heroMediaId
     ? await prisma.media.findUnique({ where: { id: homeContent.heroMediaId } })
     : null;
+
+  const events: FeaturedEvent[] = [
+    ...tournaments.map((t): FeaturedEvent => ({
+      key: `tournament-${t.id}`,
+      href: `/tornei/${t.id}`,
+      eyebrow: "Torneo",
+      title: t.title,
+      subtitle: formatTournamentDateTime(t.dateTime),
+      location: venueLabel[t.venue.area],
+      poster: t.posterMedia,
+      date: t.dateTime,
+    })),
+    ...trips.map((t): FeaturedEvent => ({
+      key: `trip-${t.id}`,
+      href: `/vacanze/${t.id}`,
+      eyebrow: "Vacanza",
+      title: t.title,
+      subtitle: formatDateRange(t.dateStart, t.dateEnd),
+      location: t.location,
+      poster: t.posterMedia,
+      date: t.dateStart,
+    })),
+  ]
+    .sort((a, b) => a.date.getTime() - b.date.getTime())
+    .slice(0, 8);
 
   return (
     <div className="flex flex-col">
@@ -36,36 +73,22 @@ export default async function Home() {
         media={heroMedia}
       />
 
-      <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-14">
-        <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold">
+      <section className="flex w-full flex-col gap-6 py-14">
+        <h2 className="mx-auto w-full max-w-5xl px-4 font-[family-name:var(--font-display)] text-2xl font-semibold">
           Prossimi eventi in evidenza
         </h2>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <FeaturedTile
-            href={nextTournament ? `/tornei/${nextTournament.id}` : "/tornei"}
-            eyebrow="Torneo"
-            title={nextTournament?.title ?? "Nessun torneo in programma"}
-            subtitle={
-              nextTournament
-                ? formatTournamentDateTime(nextTournament.dateTime)
-                : "Torna presto per il prossimo appuntamento."
-            }
-            location={nextTournament ? venueLabel[nextTournament.venue.area] : undefined}
-            poster={nextTournament?.posterMedia ?? null}
-          />
-          <FeaturedTile
-            href={nextTrip ? `/vacanze/${nextTrip.id}` : "/vacanze"}
-            eyebrow="Vacanza"
-            title={nextTrip?.title ?? "Il prossimo viaggio è in arrivo"}
-            subtitle={
-              nextTrip
-                ? formatDateRange(nextTrip.dateStart, nextTrip.dateEnd)
-                : "Presto il catalogo delle nostre vacanze con burraco."
-            }
-            location={nextTrip?.location}
-            poster={nextTrip?.posterMedia ?? null}
-          />
-        </div>
+
+        {events.length === 0 ? (
+          <p className="mx-auto w-full max-w-5xl px-4 text-sm text-muted-foreground">
+            Nessun evento in programma al momento.
+          </p>
+        ) : (
+          <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] sm:mx-auto sm:w-full sm:max-w-5xl">
+            {events.map(({ key, ...event }) => (
+              <FeaturedTile key={key} {...event} />
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );
@@ -78,24 +101,17 @@ function FeaturedTile({
   subtitle,
   location,
   poster,
-}: {
-  href: string;
-  eyebrow: string;
-  title: string;
-  subtitle: string;
-  location?: string;
-  poster: { url: string; focalX: number; focalY: number } | null;
-}) {
+}: FeaturedEvent) {
   return (
     <Link
       href={href}
-      className="group relative flex aspect-4/3 flex-col justify-end overflow-hidden rounded-2xl border border-border bg-brand-navy-deep"
+      className="group relative flex aspect-4/3 w-[78vw] shrink-0 snap-start flex-col justify-end overflow-hidden rounded-2xl border border-border bg-brand-navy-deep sm:w-[calc((100%-2rem)/2.4)]"
     >
       {poster && (
         <FocalImage
           media={poster}
           alt={title}
-          sizes="(min-width: 640px) 50vw, 100vw"
+          sizes="(min-width: 640px) 40vw, 78vw"
           className="transition-transform duration-300 group-hover:scale-105"
         />
       )}

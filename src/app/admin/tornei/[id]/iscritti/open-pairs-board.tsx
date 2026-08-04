@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ConfirmButton } from "@/components/confirm-button";
 import { levelLabel } from "@/lib/level";
 import { adminMergePairsAction, adminCancelPairAction } from "./actions";
 
@@ -48,17 +49,6 @@ export function OpenPairsBoard({
     });
   }
 
-  function cancel(pairId: string) {
-    startTransition(async () => {
-      try {
-        await adminCancelPairAction(tournamentId, pairId);
-        toast.success("Iscrizione annullata.");
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Errore imprevisto.");
-      }
-    });
-  }
-
   return (
     <div className="flex flex-col divide-y rounded-md border">
       {openPairs.map((pair) => (
@@ -90,14 +80,13 @@ export function OpenPairsBoard({
             <Button size="sm" disabled={isPending} onClick={() => merge(pair.id)}>
               Abbina
             </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={isPending}
-              onClick={() => cancel(pair.id)}
-            >
-              Annulla
-            </Button>
+            <ConfirmButton
+              triggerLabel="Annulla"
+              title="Annullare questa iscrizione?"
+              description={`L'iscrizione di ${pair.player.firstName} ${pair.player.lastName} verrà rimossa dal torneo.`}
+              confirmLabel="Annulla iscrizione"
+              onConfirm={() => adminCancelPairAction(tournamentId, pair.id)}
+            />
           </div>
         </div>
       ))}

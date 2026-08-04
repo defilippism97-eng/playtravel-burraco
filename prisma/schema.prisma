@@ -102,17 +102,24 @@ enum MembershipApplicationStatus {
 
 // --- Contenuti gestiti da admin (immagini e testi editoriali) ---
 
+enum MediaKind {
+  IMAGE
+  VIDEO
+}
+
 model Media {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   url       String
-  focalX    Float    @default(0.5) // 0..1, punto focale per il ritaglio automatico
-  focalY    Float    @default(0.5)
+  kind      MediaKind @default(IMAGE)
+  focalX    Float     @default(0.5) // 0..1, punto focale per il ritaglio automatico (solo immagini)
+  focalY    Float     @default(0.5)
   alt       String?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
 
   tournamentPoster Tournament?
   tripPoster       Trip?
   galleryItems     GalleryItem[]
+  galleryPosts     GalleryPost[]
 }
 
 // Testi delle pagine istituzionali, modificabili da admin senza deploy.
@@ -131,11 +138,12 @@ model PageContent {
 // altri proprietari si aggiungono come colonna FK nullable in più, senza
 // toccare questa struttura).
 model GalleryItem {
-  id            String  @id @default(cuid())
+  id            String    @id @default(cuid())
   order         Int
   mediaId       String
   pageContentId String?
   tripId        String?
+  deletedAt     DateTime? // rimozione morbida: sparisce dalla vista, recuperabile
 
   media       Media        @relation(fields: [mediaId], references: [id], onDelete: Cascade)
   pageContent PageContent? @relation(fields: [pageContentId], references: [id], onDelete: Cascade)
@@ -143,6 +151,27 @@ model GalleryItem {
 
   @@index([pageContentId])
   @@index([tripId])
+}
+
+// --- Galleria fotografica libera (non collegata a un evento specifico) ---
+
+enum GalleryCategory {
+  TORNEI
+  VACANZE
+}
+
+model GalleryPost {
+  id        String          @id @default(cuid())
+  category  GalleryCategory
+  mediaId   String
+  caption   String?
+  order     Int
+  deletedAt DateTime?
+  createdAt DateTime        @default(now())
+
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@index([category])
 }
 
 // --- Auth.js (NextAuth) ---
@@ -212,22 +241,26 @@ model VerificationToken {
 model AppSettings {
   id                 Int     @id @default(1)
   autoApproveSignups Boolean @default(false)
+  showTorneiFilters  Boolean @default(false)
+  showVacanzeFilters Boolean @default(false)
 }
 
 // --- Sedi riutilizzabili ---
 // L'area (Frascati/Colonna/...) resta un valore fisso per il filtro
-// pubblico; nome/indirizzo/coordinate sono la sede reale, non ridigitata a
-// ogni torneo. lat/lng restano nulli finché non è collegata la ricerca su
-// mappa (serve una chiave Google Maps API, non ancora configurata).
+// pubblico, sempre popolato anche per gli indirizzi una tantum. nome/
+// indirizzo/coordinate sono la sede reale; lat/lng vengono dalla ricerca
+// su mappa lato browser (Google Places Autocomplete + pin trascinabile).
 
 model Venue {
-  id        String          @id @default(cuid())
-  area      TournamentVenue
-  name      String // nome della struttura, es. "Circolo Ricreativo XYZ"
-  address   String
-  lat       Float?
-  lng       Float?
-  createdAt DateTime        @default(now())
+  id               String          @id @default(cuid())
+  area             TournamentVenue
+  name             String // nome della struttura, es. "Circolo Ricreativo XYZ"
+  address          String
+  lat              Float?
+  lng              Float?
+  savedToDirectory Boolean         @default(true) // false = indirizzo una tantum, non riproposto nel picker
+  archivedAt       DateTime? // rimossa dal picker, resta valida per i tornei già collegati
+  createdAt        DateTime        @default(now())
 
   tournaments Tournament[]
 }
@@ -308,11 +341,13 @@ model Pair {
   tableId            String?
   tableSlot          Int? // 1 o 2 = quale coppia al tavolo
   registeredByUserId String? // null per le coppie ricomposte dallo shuffle: non hanno un unico "registrante"
+  importBatchId      String? // se creata da un'importazione massiva di test — vedi ImportBatch
   createdAt          DateTime @default(now())
 
   tournament   Tournament       @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
   table        TournamentTable? @relation(fields: [tableId], references: [id])
   registeredBy User?            @relation("PairRegisteredBy", fields: [registeredByUserId], references: [id])
+  importBatch  ImportBatch?     @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
 
   registrations     Registration[]
   proposalsSent     PairingProposal[] @relation("ProposalFrom")
@@ -320,6 +355,16 @@ model Pair {
 
   @@unique([tournamentId, capacitySlot])
   @@unique([tableId, tableSlot])
+}
+
+// Traccia un'importazione massiva (solo per test) così può essere rimossa
+// in blocco senza lasciare tracce nel database reale — vedi punto 11.
+model ImportBatch {
+  id           String   @id @default(cuid())
+  tournamentId String
+  createdAt    DateTime @default(now())
+
+  pairs Pair[]
 }
 
 // Bacheca dei singoli: chi cerca compagno propone l'abbinamento a un'altra
@@ -388,6 +433,7 @@ model Trip {
   posterMedia Media?        @relation(fields: [posterMediaId], references: [id])
   gallery     GalleryItem[]
   bookings    TripBooking[]
+  emailLogs   EmailLog[]
 }
 
 model TripBooking {
@@ -437,11 +483,13 @@ model MembershipApplication {
 model EmailLog {
   id           String   @id @default(cuid())
   tournamentId String?
+  tripId       String?
   userId       String?
-  type         String // approval | rejection | reminder
+  type         String // approval | rejection | reminder | new-registration | new-booking
   sentAt       DateTime @default(now())
   success      Boolean
 
   tournament Tournament? @relation(fields: [tournamentId], references: [id], onDelete: SetNull)
+  trip       Trip?       @relation(fields: [tripId], references: [id], onDelete: SetNull)
   user       User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
 }

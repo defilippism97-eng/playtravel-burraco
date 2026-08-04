@@ -32,17 +32,38 @@ export function HomeHero({
       {media && (
         <>
           <FocalImage media={media} alt="" priority sizes="100vw" />
-          <div className="absolute inset-0 bg-gradient-to-t from-brand-navy-deep via-brand-navy-deep/70 to-brand-navy-deep/30" />
+          {/* Sfumatura concentrata dove sta il testo (sinistra + basso),
+              non uniforme su tutta l'immagine: il resto resta luminoso. */}
+          <div
+            className="absolute inset-0"
+            style={{
+              backgroundImage: [
+                "linear-gradient(100deg, rgba(20,40,56,0.88) 0%, rgba(20,40,56,0.72) 30%, rgba(20,40,56,0.25) 55%, transparent 72%)",
+                "linear-gradient(to top, rgba(20,40,56,0.55) 0%, transparent 45%)",
+              ].join(", "),
+            }}
+          />
         </>
       )}
       <div className="relative mx-auto flex max-w-3xl flex-col gap-5 px-4 py-16 sm:py-24">
-        <p className="font-[family-name:var(--font-display)] text-xs font-semibold uppercase tracking-[0.2em] text-brand-gold">
+        <p
+          className="font-[family-name:var(--font-display)] text-xs font-semibold uppercase tracking-[0.2em] text-brand-gold"
+          style={media ? { textShadow: "0 1px 12px rgba(0,0,0,0.5)" } : undefined}
+        >
           {eyebrow}
         </p>
-        <h1 className="max-w-xl font-[family-name:var(--font-display)] text-4xl font-semibold leading-[1.1] text-brand-cream text-balance sm:text-5xl">
+        <h1
+          className="max-w-xl font-[family-name:var(--font-display)] text-4xl font-semibold leading-[1.1] text-brand-cream text-balance sm:text-5xl"
+          style={media ? { textShadow: "0 2px 16px rgba(0,0,0,0.55)" } : undefined}
+        >
           {title}
         </h1>
-        <p className="max-w-md text-brand-cream/75">{subtitle}</p>
+        <p
+          className="max-w-md text-brand-cream/75"
+          style={media ? { textShadow: "0 1px 10px rgba(0,0,0,0.5)" } : undefined}
+        >
+          {subtitle}
+        </p>
         <div className="mt-2 flex flex-wrap gap-3">
           <Button
             asChild

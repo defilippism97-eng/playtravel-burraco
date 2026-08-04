@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { FillBar } from "@/components/fill-bar";
+import { Lightbox } from "@/components/lightbox";
 
 const badgeClass: Record<string, string> = {
   aperte: "bg-brand-green text-brand-cream hover:bg-brand-green",
@@ -70,16 +71,23 @@ export async function TournamentDetail({ id }: { id: string }) {
       )}
 
       <div className="flex flex-col gap-4 sm:flex-row">
-        <div className="relative aspect-3/4 w-full max-w-[220px] shrink-0 overflow-hidden rounded-lg border bg-muted">
+        <div className="w-full max-w-[220px] shrink-0">
           {tournament.posterMedia ? (
-            <FocalImage
-              media={tournament.posterMedia}
+            <Lightbox
+              src={tournament.posterMedia.url}
               alt={`Locandina ${tournament.title}`}
-              sizes="220px"
-              priority
-            />
+            >
+              <div className="relative aspect-3/4 w-full overflow-hidden rounded-lg border bg-muted">
+                <FocalImage
+                  media={tournament.posterMedia}
+                  alt={`Locandina ${tournament.title}`}
+                  sizes="220px"
+                  priority
+                />
+              </div>
+            </Lightbox>
           ) : (
-            <div className="flex h-full items-center justify-center p-4 text-center text-sm text-muted-foreground">
+            <div className="relative flex aspect-3/4 w-full items-center justify-center overflow-hidden rounded-lg border bg-muted p-4 text-center text-sm text-muted-foreground">
               {tournament.title}
             </div>
           )}
@@ -102,19 +110,31 @@ export async function TournamentDetail({ id }: { id: string }) {
           <p className="text-sm text-muted-foreground">{tournament.venue.address}</p>
 
           {(feeTournament || feeBuffet) && (
-            <div className="mt-1 flex flex-wrap gap-2 text-sm">
-              {feeTournament && (
-                <span className="rounded-md bg-muted px-2 py-1">
-                  Quota torneo: <strong>{feeTournament}</strong>
-                </span>
-              )}
-              {feeBuffet && (
-                <span className="rounded-md bg-muted px-2 py-1">
-                  Quota buffet: <strong>{feeBuffet}</strong>
-                  {tournament.buffetMode === "OBBLIGATORIO" && " (compresa per tutti)"}
-                  {tournament.buffetMode === "OPZIONALE" && " (facoltativa, scegli in iscrizione)"}
-                </span>
-              )}
+            <div className="mt-1 flex flex-col gap-1">
+              <p className="text-xl font-semibold">
+                {formatEuro(
+                  (tournament.feeTournamentCents ?? 0) +
+                    (tournament.buffetMode === "OBBLIGATORIO"
+                      ? (tournament.feeBuffetCents ?? 0)
+                      : 0),
+                )}
+                {tournament.buffetMode === "OPZIONALE" && (
+                  <span className="ml-1 text-sm font-normal text-muted-foreground">
+                    + buffet facoltativo
+                  </span>
+                )}
+              </p>
+              <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                {feeTournament && <span>Quota torneo: {feeTournament}</span>}
+                {feeBuffet && (
+                  <span>
+                    Quota buffet: {feeBuffet}
+                    {tournament.buffetMode === "OBBLIGATORIO" && " (compresa per tutti)"}
+                    {tournament.buffetMode === "OPZIONALE" &&
+                      " (facoltativa, scegli in iscrizione)"}
+                  </span>
+                )}
+              </div>
             </div>
           )}
 

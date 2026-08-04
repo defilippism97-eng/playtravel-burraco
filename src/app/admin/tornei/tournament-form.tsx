@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -15,9 +15,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { timeSlotOptions, venueLabel } from "@/lib/tournament-venue";
+import { timeSlotOptions, venueLabel, venueOptions } from "@/lib/tournament-venue";
 import { teamFormatOptions, buffetModeOptions } from "@/lib/tournament-format";
 import type { TimeSlot, TournamentTeamFormat, BuffetMode } from "@/generated/prisma/enums";
+import { AddressMapPicker } from "@/components/address-map-picker";
 import { createTournament, updateTournament } from "./actions";
 
 type TournamentFormValues = {
@@ -48,6 +49,9 @@ export function TournamentForm({
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [venueMode, setVenueMode] = useState<"existing" | "new">(
+    defaultValues?.venueId || venues.length > 0 ? "existing" : "new",
+  );
 
   return (
     <form
@@ -109,28 +113,88 @@ export function TournamentForm({
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="venueId">Sede</Label>
-        {venues.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Nessuna sede creata ancora.{" "}
-            <Link href="/admin/sedi/nuovo" className="underline" target="_blank">
-              Crea la prima sede
-            </Link>
-            , poi ricarica questa pagina.
-          </p>
+        <Label>Sede</Label>
+        <input type="hidden" name="venueMode" value={venueMode} />
+        {venues.length > 0 && (
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant={venueMode === "existing" ? "default" : "outline"}
+              onClick={() => setVenueMode("existing")}
+            >
+              Sede salvata
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={venueMode === "new" ? "default" : "outline"}
+              onClick={() => setVenueMode("new")}
+            >
+              Nuovo indirizzo
+            </Button>
+          </div>
+        )}
+
+        {venueMode === "existing" ? (
+          venues.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Nessuna sede creata ancora.{" "}
+              <Link href="/admin/sedi/nuovo" className="underline" target="_blank">
+                Crea la prima sede
+              </Link>
+              , poi ricarica questa pagina.
+            </p>
+          ) : (
+            <Select name="venueId" defaultValue={defaultValues?.venueId} required>
+              <SelectTrigger id="venueId" className="w-full">
+                <SelectValue placeholder="Scegli la sede" />
+              </SelectTrigger>
+              <SelectContent>
+                {venues.map((v) => (
+                  <SelectItem key={v.id} value={v.id}>
+                    {v.name} — {venueLabel[v.area as keyof typeof venueLabel]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )
         ) : (
-          <Select name="venueId" defaultValue={defaultValues?.venueId} required>
-            <SelectTrigger id="venueId" className="w-full">
-              <SelectValue placeholder="Scegli la sede" />
-            </SelectTrigger>
-            <SelectContent>
-              {venues.map((v) => (
-                <SelectItem key={v.id} value={v.id}>
-                  {v.name} — {venueLabel[v.area as keyof typeof venueLabel]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="flex flex-col gap-3 rounded-md border p-3">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="venueArea">Area (per i filtri pubblici)</Label>
+              <Select name="venueArea" required>
+                <SelectTrigger id="venueArea" className="w-full">
+                  <SelectValue placeholder="Scegli l'area" />
+                </SelectTrigger>
+                <SelectContent>
+                  {venueOptions.map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="venueName">Nome struttura</Label>
+              <Input
+                id="venueName"
+                name="venueName"
+                required
+                placeholder="Es. Circolo ARCI Frascati"
+              />
+            </div>
+            <AddressMapPicker
+              addressInputName="venueAddress"
+              latInputName="venueLat"
+              lngInputName="venueLng"
+            />
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="saveToDirectory" className="h-4 w-4" />
+              Salva in rubrica per riusarla in futuro
+            </label>
+          </div>
         )}
       </div>
 

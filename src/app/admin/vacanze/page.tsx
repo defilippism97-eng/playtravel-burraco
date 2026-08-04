@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { formatDateRange } from "@/lib/datetime";
+import { getAppSettings } from "@/lib/user-access";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -9,6 +10,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { SettingsToggle } from "@/components/settings-toggle";
+import { setShowVacanzeFilters } from "./actions";
 
 export const metadata = { title: "Vacanze e viaggi" };
 
@@ -19,7 +22,10 @@ const statusLabel: Record<string, string> = {
 };
 
 export default async function AdminVacanzePage() {
-  const trips = await prisma.trip.findMany({ orderBy: { dateStart: "desc" } });
+  const [trips, settings] = await Promise.all([
+    prisma.trip.findMany({ orderBy: { dateStart: "desc" } }),
+    getAppSettings(),
+  ]);
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
@@ -29,6 +35,19 @@ export default async function AdminVacanzePage() {
           <Link href="/admin/vacanze/nuovo">Nuovo viaggio</Link>
         </Button>
       </div>
+
+      <Card>
+        <CardContent className="pt-6">
+          <SettingsToggle
+            id="show-vacanze-filters"
+            initial={settings.showVacanzeFilters}
+            label="Mostra il filtro tipologia nel catalogo pubblico vacanze"
+            action={setShowVacanzeFilters}
+            onLabel="Filtro visibile nel catalogo pubblico."
+            offLabel="Filtro nascosto nel catalogo pubblico."
+          />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

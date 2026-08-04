@@ -16,6 +16,8 @@ import {
   NotOwnerError,
 } from "@/lib/booking";
 import { playerSchema } from "@/lib/validation/player";
+import { sendEmail, NOTIFICATION_RECIPIENTS } from "@/lib/email";
+import { NewTournamentRegistrationEmail } from "@emails/new-tournament-registration-email";
 import { z } from "zod";
 
 export type IscrizioneFormState = { error?: string } | undefined;
@@ -27,7 +29,9 @@ async function resolvePlayerFromForm(
   prefix: string,
   userId: string,
   declaredLevel: z.infer<typeof levelEnum>,
-): Promise<{ playerId: string } | { error: string }> {
+): Promise<
+  { playerId: string; firstName: string; lastName: string } | { error: string }
+> {
   const choice = formData.get(`${prefix}_playerId`);
 
   if (choice === "NEW") {
@@ -51,7 +55,7 @@ async function resolvePlayerFromForm(
         consentDeclaredAt: new Date(),
       },
     });
-    return { playerId: player.id };
+    return { playerId: player.id, firstName: player.firstName, lastName: player.lastName };
   }
 
   if (typeof choice === "string" && choice.length > 0) {
@@ -59,7 +63,7 @@ async function resolvePlayerFromForm(
     if (!player || player.createdByUserId !== userId) {
       return { error: "Persona non valida." };
     }
-    return { playerId: player.id };
+    return { playerId: player.id, firstName: player.firstName, lastName: player.lastName };
   }
 
   return { error: "Seleziona chi si iscrive." };
@@ -86,6 +90,8 @@ export async function registerPairAction(
   const resolved1 = await resolvePlayerFromForm(formData, "player1", user.id, p1.declaredLevel.data);
   if ("error" in resolved1) return resolved1;
 
+  let playerNames: string[];
+
   try {
     if (isSingle) {
       await registerSingle({
@@ -99,6 +105,7 @@ export async function registerPairAction(
           buffetOptIn: p1.buffetOptIn,
         },
       });
+      playerNames = [`${resolved1.firstName} ${resolved1.lastName}`];
     } else {
       const p2 = readPlayerInput(formData, "player2");
       if (!p2.declaredLevel.success) return { error: "Seleziona il livello del compagno." };
@@ -122,6 +129,10 @@ export async function registerPairAction(
           buffetOptIn: p2.buffetOptIn,
         },
       });
+      playerNames = [
+        `${resolved1.firstName} ${resolved1.lastName}`,
+        `${resolved2.firstName} ${resolved2.lastName}`,
+      ];
     }
   } catch (error) {
     if (
@@ -131,6 +142,26 @@ export async function registerPairAction(
       return { error: error.message };
     }
     throw error;
+  }
+
+  const tournament = await prisma.tournament.findUnique({
+    where: { id: tournamentId },
+    select: { title: true },
+  });
+  if (tournament) {
+    await sendEmail({
+      to: NOTIFICATION_RECIPIENTS,
+      subject: `Nuova iscrizione: ${tournament.title}`,
+      react: NewTournamentRegistrationEmail({
+        tournamentTitle: tournament.title,
+        playerNames,
+        registeredByName: user.name ?? user.email ?? "un utente",
+        registeredByEmail: user.email ?? "",
+      }),
+      type: "new-registration",
+      tournamentId,
+      userId: user.id,
+    });
   }
 
   revalidatePath(`/tornei/${tournamentId}/iscrizione`);

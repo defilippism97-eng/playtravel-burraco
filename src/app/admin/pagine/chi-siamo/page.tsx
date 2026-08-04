@@ -18,6 +18,8 @@ import {
   uploadChiSiamoPresidenteMedia,
   addStoriaImages,
   removeStoriaImage,
+  restoreStoriaImage,
+  permanentlyDeleteStoriaImage,
   moveStoriaImage,
 } from "../actions";
 
@@ -39,14 +41,19 @@ export default async function AdminChiSiamoPagina() {
       : null,
     prisma.pageContent.findUnique({
       where: { slug: "CHI_SIAMO" },
-      include: { galleryItems: { orderBy: { order: "asc" }, include: { media: true } } },
+      include: {
+        galleryItems: { orderBy: { order: "asc" }, include: { media: true } },
+      },
     }),
   ]);
 
-  const storiaItems = (pageRow?.galleryItems ?? []).map((g) => ({
-    id: g.id,
-    media: g.media,
-  }));
+  const allItems = pageRow?.galleryItems ?? [];
+  const storiaItems = allItems
+    .filter((g) => !g.deletedAt)
+    .map((g) => ({ id: g.id, media: g.media }));
+  const trashedItems = allItems
+    .filter((g) => g.deletedAt)
+    .map((g) => ({ id: g.id, media: g.media }));
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-8">
@@ -94,8 +101,11 @@ export default async function AdminChiSiamoPagina() {
         <CardContent>
           <GalleryManager
             items={storiaItems}
+            trashedItems={trashedItems}
             addAction={addStoriaImages}
             removeAction={removeStoriaImage}
+            restoreAction={restoreStoriaImage}
+            permanentDeleteAction={permanentlyDeleteStoriaImage}
             moveAction={moveStoriaImage}
           />
         </CardContent>

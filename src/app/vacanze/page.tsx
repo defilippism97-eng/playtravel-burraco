@@ -10,6 +10,7 @@ import {
   tripBadgeLabel,
 } from "@/lib/trip-status";
 import { VacanzeFilters } from "./vacanze-filters";
+import { getAppSettings } from "@/lib/user-access";
 import type { TripType } from "@/generated/prisma/enums";
 
 export const metadata = {
@@ -31,18 +32,21 @@ export default async function VacanzePage({
   const type = tipo as TripType | undefined;
 
   const now = new Date();
-  const trips = await prisma.trip.findMany({
-    where: {
-      status: "PUBLISHED",
-      dateEnd: { gte: now },
-      ...(type ? { type } : {}),
-    },
-    orderBy: { dateStart: "asc" },
-    include: {
-      posterMedia: true,
-      bookings: { select: { status: true, guestNames: true } },
-    },
-  });
+  const [trips, settings] = await Promise.all([
+    prisma.trip.findMany({
+      where: {
+        status: "PUBLISHED",
+        dateEnd: { gte: now },
+        ...(type ? { type } : {}),
+      },
+      orderBy: { dateStart: "asc" },
+      include: {
+        posterMedia: true,
+        bookings: { select: { status: true, guestNames: true } },
+      },
+    }),
+    getAppSettings(),
+  ]);
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-10">
@@ -56,7 +60,7 @@ export default async function VacanzePage({
         </p>
       </div>
 
-      <VacanzeFilters />
+      {settings.showVacanzeFilters && <VacanzeFilters />}
 
       {trips.length === 0 && (
         <p className="text-sm text-muted-foreground">

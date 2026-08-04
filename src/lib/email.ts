@@ -11,12 +11,13 @@ function getClient() {
 }
 
 type SendArgs = {
-  to: string;
+  to: string | string[];
   subject: string;
   react: ReactElement;
   type: string;
   userId?: string;
   tournamentId?: string;
+  tripId?: string;
 };
 
 export async function sendEmail({
@@ -26,6 +27,7 @@ export async function sendEmail({
   type,
   userId,
   tournamentId,
+  tripId,
 }: SendArgs) {
   const client = getClient();
   let success = false;
@@ -44,8 +46,15 @@ export async function sendEmail({
   }
 
   await prisma.emailLog.create({
-    data: { type, userId, tournamentId, success },
+    data: { type, userId, tournamentId, tripId, success },
   });
 
   return success;
 }
+
+// Destinatari fissi delle notifiche interne (nuove iscrizioni/prenotazioni)
+// — indirizzi di notifica, non necessariamente le utenze admin del sito.
+export const NOTIFICATION_RECIPIENTS = [
+  "roberdefil@gmail.com",
+  "defilippis.r62@gmail.com",
+];

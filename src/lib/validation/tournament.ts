@@ -23,7 +23,6 @@ export const tournamentSchema = z.object({
     .min(1, "Indica data e ora del torneo.")
     .transform((val) => fromLocalDateTimeInput(val))
     .refine((d) => !Number.isNaN(d.getTime()), "Data non valida."),
-  venueId: z.string().trim().min(1, "Indica la sede del torneo."),
   timeSlot: z.enum(timeSlotValues, "Indica la fascia oraria."),
   format: z.string().trim().min(2, "Indica la tipologia di torneo."),
   teamFormat: z.enum(teamFormatValues, "Indica il formato del torneo."),

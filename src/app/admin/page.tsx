@@ -73,6 +73,16 @@ export default async function AdminDashboardPage() {
             </CardHeader>
           </Card>
         </Link>
+        <Link href="/admin/galleria">
+          <Card className="h-full transition-colors hover:bg-muted/50">
+            <CardHeader>
+              <CardTitle>Galleria fotografica</CardTitle>
+              <CardDescription>
+                Foto e video liberi, divisi per Tornei e Vacanze.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        </Link>
         <Link href="/admin/tesseramento">
           <Card className="h-full transition-colors hover:bg-muted/50">
             <CardHeader>

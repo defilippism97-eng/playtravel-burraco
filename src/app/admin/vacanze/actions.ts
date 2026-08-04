@@ -72,6 +72,17 @@ export async function updateTrip(tripId: string, formData: FormData) {
   revalidatePath("/vacanze");
 }
 
+export async function setShowVacanzeFilters(enabled: boolean) {
+  await requireAdmin();
+  await prisma.appSettings.upsert({
+    where: { id: 1 },
+    create: { id: 1, showVacanzeFilters: enabled },
+    update: { showVacanzeFilters: enabled },
+  });
+  revalidatePath("/admin/vacanze");
+  revalidatePath("/vacanze");
+}
+
 export async function setTripStatus(
   tripId: string,
   status: "DRAFT" | "PUBLISHED" | "CLOSED",
@@ -127,13 +138,37 @@ export async function addTripImages(tripId: string, formData: FormData) {
   revalidatePath(`/vacanze/${tripId}`);
 }
 
+// Cancellazione morbida: sparisce dalla galleria ma resta nel cestino,
+// recuperabile finché non viene eliminata definitivamente.
 export async function removeTripImage(id: string) {
   await requireAdmin();
-  const item = await prisma.galleryItem.findUniqueOrThrow({ where: { id } });
-  await prisma.galleryItem.delete({ where: { id } });
+  const item = await prisma.galleryItem.update({
+    where: { id },
+    data: { deletedAt: new Date() },
+  });
   if (item.tripId) {
     revalidatePath(`/admin/vacanze/${item.tripId}`);
     revalidatePath(`/vacanze/${item.tripId}`);
+  }
+}
+
+export async function restoreTripImage(id: string) {
+  await requireAdmin();
+  const item = await prisma.galleryItem.update({
+    where: { id },
+    data: { deletedAt: null },
+  });
+  if (item.tripId) {
+    revalidatePath(`/admin/vacanze/${item.tripId}`);
+    revalidatePath(`/vacanze/${item.tripId}`);
+  }
+}
+
+export async function permanentlyDeleteTripImage(id: string) {
+  await requireAdmin();
+  const item = await prisma.galleryItem.delete({ where: { id } });
+  if (item.tripId) {
+    revalidatePath(`/admin/vacanze/${item.tripId}`);
   }
 }
 
@@ -143,6 +178,7 @@ export async function moveTripImage(id: string, direction: "up" | "down") {
   const neighbor = await prisma.galleryItem.findFirst({
     where: {
       tripId: item.tripId,
+      deletedAt: null,
       order: direction === "up" ? { lt: item.order } : { gt: item.order },
     },
     orderBy: { order: direction === "up" ? "desc" : "asc" },

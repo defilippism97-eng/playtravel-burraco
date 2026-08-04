@@ -5,6 +5,7 @@ import {
   defaultChiSiamoContent,
 } from "@/lib/validation/page-content";
 import { FocalImage } from "@/components/focal-image";
+import { Lightbox } from "@/components/lightbox";
 
 export const metadata = {
   title: "Chi siamo",
@@ -27,7 +28,11 @@ export default async function ChiSiamoPage() {
     prisma.pageContent.findUnique({
       where: { slug: "CHI_SIAMO" },
       include: {
-        galleryItems: { orderBy: { order: "asc" }, include: { media: true } },
+        galleryItems: {
+          where: { deletedAt: null },
+          orderBy: { order: "asc" },
+          include: { media: true },
+        },
       },
     }),
   ]);
@@ -64,12 +69,11 @@ export default async function ChiSiamoPage() {
         {storiaGallery.length > 0 && (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {storiaGallery.map((item) => (
-              <div
-                key={item.id}
-                className="relative aspect-square overflow-hidden rounded-lg bg-muted"
-              >
-                <FocalImage media={item.media} alt="" sizes="(min-width: 640px) 33vw, 50vw" />
-              </div>
+              <Lightbox key={item.id} src={item.media.url} alt={content.storiaTitle}>
+                <div className="relative aspect-square overflow-hidden rounded-lg bg-muted">
+                  <FocalImage media={item.media} alt="" sizes="(min-width: 640px) 33vw, 50vw" />
+                </div>
+              </Lightbox>
             ))}
           </div>
         )}

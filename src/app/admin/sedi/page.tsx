@@ -13,7 +13,10 @@ import { venueLabel } from "@/lib/tournament-venue";
 export const metadata = { title: "Sedi" };
 
 export default async function AdminSediPage() {
-  const venues = await prisma.venue.findMany({ orderBy: { area: "asc" } });
+  const venues = await prisma.venue.findMany({
+    where: { savedToDirectory: true },
+    orderBy: { area: "asc" },
+  });
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-8">
@@ -45,7 +48,10 @@ export default async function AdminSediPage() {
                 <p className="font-medium">{v.name}</p>
                 <p className="text-sm text-muted-foreground">{v.address}</p>
               </div>
-              <Badge variant="outline">{venueLabel[v.area]}</Badge>
+              <div className="flex items-center gap-2">
+                {v.archivedAt && <Badge variant="secondary">Archiviata</Badge>}
+                <Badge variant="outline">{venueLabel[v.area]}</Badge>
+              </div>
             </Link>
           ))}
         </CardContent>

@@ -53,7 +53,7 @@ export async function SiteHeader() {
     "text-sm text-brand-cream/85 transition-colors hover:text-brand-gold";
 
   return (
-    <header className="sticky top-0 z-40 border-b border-brand-navy-deep/60 bg-brand-navy">
+    <header className="dark sticky top-0 z-40 border-b border-brand-navy-deep/60 bg-brand-navy">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
         <Link href="/" className="flex items-center gap-2.5">
           <BrandMark size={38} />

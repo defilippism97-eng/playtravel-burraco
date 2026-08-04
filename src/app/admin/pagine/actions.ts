@@ -159,10 +159,25 @@ export async function addStoriaImages(formData: FormData) {
   revalidatePath("/admin/pagine/chi-siamo");
 }
 
+// Cancellazione morbida: sparisce dalla galleria ma resta nel cestino,
+// recuperabile finché non viene eliminata definitivamente.
 export async function removeStoriaImage(id: string) {
   await requireAdmin();
-  await prisma.galleryItem.delete({ where: { id } });
+  await prisma.galleryItem.update({ where: { id }, data: { deletedAt: new Date() } });
   revalidatePath("/chi-siamo");
+  revalidatePath("/admin/pagine/chi-siamo");
+}
+
+export async function restoreStoriaImage(id: string) {
+  await requireAdmin();
+  await prisma.galleryItem.update({ where: { id }, data: { deletedAt: null } });
+  revalidatePath("/chi-siamo");
+  revalidatePath("/admin/pagine/chi-siamo");
+}
+
+export async function permanentlyDeleteStoriaImage(id: string) {
+  await requireAdmin();
+  await prisma.galleryItem.delete({ where: { id } });
   revalidatePath("/admin/pagine/chi-siamo");
 }
 
@@ -172,6 +187,7 @@ export async function moveStoriaImage(id: string, direction: "up" | "down") {
   const neighbor = await prisma.galleryItem.findFirst({
     where: {
       pageContentId: item.pageContentId,
+      deletedAt: null,
       order: direction === "up" ? { lt: item.order } : { gt: item.order },
     },
     orderBy: { order: direction === "up" ? "desc" : "asc" },

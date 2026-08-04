@@ -55,6 +55,13 @@ export function MobileNav({
             Vacanze
           </Link>
           <Link
+            href="/galleria"
+            className="rounded-md px-3 py-2 text-sm hover:bg-muted"
+            onClick={() => setOpen(false)}
+          >
+            Galleria
+          </Link>
+          <Link
             href="/chi-siamo"
             className="rounded-md px-3 py-2 text-sm hover:bg-muted"
             onClick={() => setOpen(false)}

@@ -1,9 +1,9 @@
 "use client";
 
-import { useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { ConfirmButton } from "@/components/confirm-button";
 import { levelLabel } from "@/lib/level";
 import { cancelPairAction } from "./actions";
 
@@ -21,7 +21,7 @@ export function MyPairs({
   tournamentId: string;
   pairs: MyPair[];
 }) {
-  const [isPending, startTransition] = useTransition();
+  const router = useRouter();
 
   if (pairs.length === 0) {
     return (
@@ -29,17 +29,6 @@ export function MyPairs({
         Non hai ancora iscritto nessuna coppia a questo torneo.
       </p>
     );
-  }
-
-  function cancel(pairId: string) {
-    startTransition(async () => {
-      try {
-        await cancelPairAction(tournamentId, pairId);
-        toast.success("Iscrizione annullata.");
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Errore imprevisto.");
-      }
-    });
   }
 
   return (
@@ -68,14 +57,17 @@ export function MyPairs({
               </p>
             )}
           </div>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={isPending}
-            onClick={() => cancel(pair.id)}
-          >
-            Annulla
-          </Button>
+          <ConfirmButton
+            triggerLabel="Annulla"
+            title="Annullare questa iscrizione?"
+            description="La coppia verrà rimossa dal torneo. Potrai iscriverti di nuovo in seguito, se restano posti liberi."
+            confirmLabel="Annulla iscrizione"
+            onConfirm={async () => {
+              await cancelPairAction(tournamentId, pair.id);
+              toast.success("Iscrizione annullata.");
+              router.refresh();
+            }}
+          />
         </div>
       ))}
     </div>

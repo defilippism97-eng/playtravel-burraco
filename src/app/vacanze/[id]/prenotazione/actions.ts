@@ -6,6 +6,9 @@ import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { tripBookingSchema } from "@/lib/validation/trip";
 import { computeTripOccupancy } from "@/lib/trip-status";
+import { roomTypeLabel } from "@/lib/trip-type";
+import { sendEmail, NOTIFICATION_RECIPIENTS } from "@/lib/email";
+import { NewTripBookingEmail } from "@emails/new-trip-booking-email";
 
 export async function createTripBooking(tripId: string, formData: FormData) {
   const session = await auth();
@@ -51,6 +54,21 @@ export async function createTripBooking(tripId: string, formData: FormData) {
       status: overCapacity ? "WAITLIST" : "PENDING",
       privacyAcceptedAt: new Date(),
     },
+  });
+
+  await sendEmail({
+    to: NOTIFICATION_RECIPIENTS,
+    subject: `Nuova prenotazione: ${trip.title}`,
+    react: NewTripBookingEmail({
+      tripTitle: trip.title,
+      bookedByName: session.user.name ?? session.user.email ?? "un utente",
+      bookedByEmail: session.user.email ?? "",
+      roomType: roomTypeLabel[data.roomType],
+      guestNames: data.guestNames,
+    }),
+    type: "new-booking",
+    tripId,
+    userId: session.user.id,
   });
 
   revalidatePath(`/vacanze/${tripId}`);

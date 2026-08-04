@@ -27,7 +27,7 @@ export async function SiteFooter() {
   ].filter(Boolean) as { label: string; href: string; icon: typeof FacebookIcon }[];
 
   return (
-    <footer className="border-t border-brand-navy-deep/60 bg-brand-navy text-brand-cream">
+    <footer className="dark border-t border-brand-navy-deep/60 bg-brand-navy text-brand-cream">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-3">
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-3">
@@ -66,6 +66,9 @@ export async function SiteFooter() {
           </Link>
           <Link href="/vacanze" className="w-fit hover:text-brand-gold">
             Vacanze e viaggi
+          </Link>
+          <Link href="/galleria" className="w-fit hover:text-brand-gold">
+            Galleria
           </Link>
           <Link href="/chi-siamo" className="w-fit hover:text-brand-gold">
             Chi siamo

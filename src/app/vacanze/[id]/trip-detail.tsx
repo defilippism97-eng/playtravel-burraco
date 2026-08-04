@@ -6,6 +6,7 @@ import { formatDateRange } from "@/lib/datetime";
 import { tripTypeLabel } from "@/lib/trip-type";
 import { computeTripOccupancy, computeTripBadge, tripBadgeLabel } from "@/lib/trip-status";
 import { FocalImage } from "@/components/focal-image";
+import { Lightbox } from "@/components/lightbox";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
@@ -21,7 +22,11 @@ export async function TripDetail({ id }: { id: string }) {
       where: { id },
       include: {
         posterMedia: true,
-        gallery: { orderBy: { order: "asc" }, include: { media: true } },
+        gallery: {
+          where: { deletedAt: null },
+          orderBy: { order: "asc" },
+          include: { media: true },
+        },
         bookings: { select: { status: true, guestNames: true } },
       },
     }),
@@ -48,15 +53,22 @@ export async function TripDetail({ id }: { id: string }) {
         </Badge>
       )}
 
-      <div className="relative aspect-4/3 w-full overflow-hidden rounded-lg border bg-muted">
-        {trip.posterMedia ? (
-          <FocalImage media={trip.posterMedia} alt={trip.title} sizes="(min-width: 640px) 600px, 100vw" priority />
-        ) : (
-          <div className="flex h-full items-center justify-center p-4 text-center text-sm text-muted-foreground">
-            {trip.title}
+      {trip.posterMedia ? (
+        <Lightbox src={trip.posterMedia.url} alt={trip.title}>
+          <div className="relative aspect-4/3 w-full overflow-hidden rounded-lg border bg-muted">
+            <FocalImage
+              media={trip.posterMedia}
+              alt={trip.title}
+              sizes="(min-width: 640px) 600px, 100vw"
+              priority
+            />
           </div>
-        )}
-      </div>
+        </Lightbox>
+      ) : (
+        <div className="relative flex aspect-4/3 w-full items-center justify-center overflow-hidden rounded-lg border bg-muted p-4 text-center text-sm text-muted-foreground">
+          {trip.title}
+        </div>
+      )}
 
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -115,9 +127,11 @@ export async function TripDetail({ id }: { id: string }) {
           <h2 className="mb-2 text-lg font-medium">Galleria</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {trip.gallery.map((item) => (
-              <div key={item.id} className="relative aspect-square overflow-hidden rounded-lg bg-muted">
-                <FocalImage media={item.media} alt="" sizes="(min-width: 640px) 33vw, 50vw" />
-              </div>
+              <Lightbox key={item.id} src={item.media.url} alt={trip.title}>
+                <div className="relative aspect-square overflow-hidden rounded-lg bg-muted">
+                  <FocalImage media={item.media} alt="" sizes="(min-width: 640px) 33vw, 50vw" />
+                </div>
+              </Lightbox>
             ))}
           </div>
         </section>

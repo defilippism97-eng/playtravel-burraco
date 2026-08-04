@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { AddressMapPicker } from "@/components/address-map-picker";
 import { venueOptions } from "@/lib/tournament-venue";
 import type { TournamentVenue } from "@/generated/prisma/enums";
 import { createVenue, updateVenue } from "./actions";
@@ -22,7 +23,13 @@ export function VenueForm({
   venueId,
   submitLabel,
 }: {
-  defaultValues?: { area?: TournamentVenue; name?: string; address?: string };
+  defaultValues?: {
+    area?: TournamentVenue;
+    name?: string;
+    address?: string;
+    lat?: number | null;
+    lng?: number | null;
+  };
   venueId?: string;
   submitLabel: string;
 }) {
@@ -74,19 +81,16 @@ export function VenueForm({
         />
       </div>
       <div className="flex flex-col gap-2">
-        <Label htmlFor="address">Indirizzo</Label>
-        <Input
-          id="address"
-          name="address"
-          required
-          placeholder="Via Roma 1, Frascati"
-          defaultValue={defaultValues?.address}
+        <Label>Indirizzo</Label>
+        <AddressMapPicker
+          addressInputName="address"
+          latInputName="lat"
+          lngInputName="lng"
+          defaultAddress={defaultValues?.address}
+          defaultLat={defaultValues?.lat}
+          defaultLng={defaultValues?.lng}
         />
       </div>
-      <p className="text-xs text-muted-foreground">
-        Coordinate su mappa: da collegare quando sarà disponibile la chiave
-        Google Maps API.
-      </p>
       <Button type="submit" disabled={isPending} className="self-start">
         {isPending ? "Salvataggio…" : submitLabel}
       </Button>

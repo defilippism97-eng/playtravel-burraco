@@ -12,6 +12,7 @@ import {
   tournamentBadgeLabel,
 } from "@/lib/tournament-status";
 import { TorneiFilters } from "./tornei-filters";
+import { getAppSettings } from "@/lib/user-access";
 import type { TournamentVenue, TimeSlot } from "@/generated/prisma/enums";
 
 export const metadata = {
@@ -34,7 +35,7 @@ export default async function TorneiPage({
   const timeSlot = fascia as TimeSlot | undefined;
 
   const now = new Date();
-  const [upcoming, past] = await Promise.all([
+  const [upcoming, past, settings] = await Promise.all([
     prisma.tournament.findMany({
       where: {
         status: "PUBLISHED",
@@ -64,6 +65,7 @@ export default async function TorneiPage({
         pairs: true,
       },
     }),
+    getAppSettings(),
   ]);
 
   return (
@@ -78,7 +80,7 @@ export default async function TorneiPage({
         </p>
       </div>
 
-      <TorneiFilters />
+      {settings.showTorneiFilters && <TorneiFilters />}
 
       <TournamentGrid
         title="Prossimi tornei"

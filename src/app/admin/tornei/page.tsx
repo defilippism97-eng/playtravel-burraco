@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { getAppSettings } from "@/lib/user-access";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -8,6 +9,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { SettingsToggle } from "@/components/settings-toggle";
+import { setShowTorneiFilters } from "./actions";
 
 export const metadata = { title: "Tornei" };
 
@@ -18,10 +21,13 @@ const statusLabel: Record<string, string> = {
 };
 
 export default async function AdminTorneiPage() {
-  const tournaments = await prisma.tournament.findMany({
-    orderBy: { dateTime: "desc" },
-    include: { venue: true },
-  });
+  const [tournaments, settings] = await Promise.all([
+    prisma.tournament.findMany({
+      orderBy: { dateTime: "desc" },
+      include: { venue: true },
+    }),
+    getAppSettings(),
+  ]);
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
@@ -31,6 +37,19 @@ export default async function AdminTorneiPage() {
           <Link href="/admin/tornei/nuovo">Nuovo torneo</Link>
         </Button>
       </div>
+
+      <Card>
+        <CardContent className="pt-6">
+          <SettingsToggle
+            id="show-tornei-filters"
+            initial={settings.showTorneiFilters}
+            label="Mostra i filtri (sede, fascia oraria) nell'area pubblica tornei"
+            action={setShowTorneiFilters}
+            onLabel="Filtri visibili nell'area pubblica."
+            offLabel="Filtri nascosti nell'area pubblica."
+          />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

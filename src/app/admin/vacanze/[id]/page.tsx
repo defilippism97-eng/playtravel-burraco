@@ -16,6 +16,8 @@ import {
   uploadTripPoster,
   addTripImages,
   removeTripImage,
+  restoreTripImage,
+  permanentlyDeleteTripImage,
   moveTripImage,
 } from "../actions";
 import { StatusActions } from "./status-actions";
@@ -34,6 +36,9 @@ export default async function AdminVacanzaPage({
     },
   });
   if (!trip) notFound();
+
+  const activeGallery = trip.gallery.filter((g) => !g.deletedAt);
+  const trashedGallery = trip.gallery.filter((g) => g.deletedAt);
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-8">
@@ -103,10 +108,13 @@ export default async function AdminVacanzaPage({
         </CardHeader>
         <CardContent>
           <GalleryManager
-            items={trip.gallery.map((g) => ({ id: g.id, media: g.media }))}
+            items={activeGallery.map((g) => ({ id: g.id, media: g.media }))}
+            trashedItems={trashedGallery.map((g) => ({ id: g.id, media: g.media }))}
             addAction={addTripImages}
             ownerId={trip.id}
             removeAction={removeTripImage}
+            restoreAction={restoreTripImage}
+            permanentDeleteAction={permanentlyDeleteTripImage}
             moveAction={moveTripImage}
           />
         </CardContent>
