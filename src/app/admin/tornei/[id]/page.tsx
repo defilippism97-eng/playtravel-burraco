@@ -20,7 +20,10 @@ export default async function AdminTorneoPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const tournament = await prisma.tournament.findUnique({ where: { id } });
+  const tournament = await prisma.tournament.findUnique({
+    where: { id },
+    include: { posterMedia: true },
+  });
   if (!tournament) notFound();
 
   return (
@@ -55,7 +58,7 @@ export default async function AdminTorneoPage({
         <CardContent>
           <PosterUpload
             tournamentId={tournament.id}
-            currentUrl={tournament.posterImageUrl}
+            poster={tournament.posterMedia}
           />
         </CardContent>
       </Card>
@@ -69,10 +72,21 @@ export default async function AdminTorneoPage({
             defaultValues={{
               title: tournament.title,
               dateTime: toLocalDateTimeInput(tournament.dateTime),
-              location: tournament.location,
+              venue: tournament.venue,
+              timeSlot: tournament.timeSlot,
+              locationName: tournament.locationName,
               address: tournament.address,
               format: tournament.format,
+              schedule: tournament.schedule ?? "",
               infoText: tournament.infoText ?? "",
+              feeTournament:
+                tournament.feeTournamentCents != null
+                  ? (tournament.feeTournamentCents / 100).toFixed(2)
+                  : "",
+              feeBuffet:
+                tournament.feeBuffetCents != null
+                  ? (tournament.feeBuffetCents / 100).toFixed(2)
+                  : "",
               tableCount: tournament.tableCount,
               seatsPerTable: tournament.seatsPerTable,
             }}

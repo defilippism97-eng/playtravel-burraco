@@ -1,8 +1,8 @@
 import Link from "next/link";
-import Image from "next/image";
 import { auth, signOut } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { formatTournamentDateTime } from "@/lib/datetime";
+import { FocalImage } from "@/components/focal-image";
 import { Button } from "@/components/ui/button";
 import { MobileNav } from "@/components/mobile-nav";
 import { BrandMark } from "@/components/brand-mark";
@@ -26,8 +26,7 @@ export async function SiteHeader() {
         id: true,
         title: true,
         dateTime: true,
-        location: true,
-        posterImageUrl: true,
+        posterMedia: { select: { url: true, focalX: true, focalY: true } },
       },
     }),
   ]);
@@ -70,12 +69,10 @@ export async function SiteHeader() {
                           className="flex flex-col gap-2 rounded-lg p-2 hover:bg-brand-cream/10 focus:bg-brand-cream/10"
                         >
                           <div className="relative aspect-4/3 w-full overflow-hidden rounded-md bg-brand-navy-deep">
-                            {t.posterImageUrl ? (
-                              <Image
-                                src={t.posterImageUrl}
+                            {t.posterMedia ? (
+                              <FocalImage
+                                media={t.posterMedia}
                                 alt={`Locandina ${t.title}`}
-                                fill
-                                className="object-cover"
                                 sizes="220px"
                               />
                             ) : (

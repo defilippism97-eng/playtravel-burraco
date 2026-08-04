@@ -2,20 +2,25 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { put } from "@vercel/blob";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
 import { tournamentSchema } from "@/lib/validation/tournament";
+import { createMediaFromUpload } from "@/lib/media";
 import type { Prisma } from "@/generated/prisma/client";
 
 function parseTournamentForm(formData: FormData) {
   const parsed = tournamentSchema.safeParse({
     title: formData.get("title"),
     dateTime: formData.get("dateTime"),
-    location: formData.get("location"),
+    venue: formData.get("venue"),
+    timeSlot: formData.get("timeSlot"),
+    locationName: formData.get("locationName"),
     address: formData.get("address"),
     format: formData.get("format"),
+    schedule: formData.get("schedule"),
     infoText: formData.get("infoText"),
+    feeTournament: formData.get("feeTournament"),
+    feeBuffet: formData.get("feeBuffet"),
     tableCount: formData.get("tableCount"),
     seatsPerTable: formData.get("seatsPerTable"),
   });
@@ -70,10 +75,15 @@ export async function createTournament(formData: FormData) {
       data: {
         title: data.title,
         dateTime: data.dateTime,
-        location: data.location,
+        venue: data.venue,
+        timeSlot: data.timeSlot,
+        locationName: data.locationName,
         address: data.address,
         format: data.format,
+        schedule: data.schedule,
         infoText: data.infoText,
+        feeTournamentCents: data.feeTournament,
+        feeBuffetCents: data.feeBuffet,
         tableCount: data.tableCount,
         seatsPerTable: data.seatsPerTable,
       },
@@ -96,10 +106,15 @@ export async function updateTournament(tournamentId: string, formData: FormData)
       data: {
         title: data.title,
         dateTime: data.dateTime,
-        location: data.location,
+        venue: data.venue,
+        timeSlot: data.timeSlot,
+        locationName: data.locationName,
         address: data.address,
         format: data.format,
+        schedule: data.schedule,
         infoText: data.infoText,
+        feeTournamentCents: data.feeTournament,
+        feeBuffetCents: data.feeBuffet,
         tableCount: data.tableCount,
         seatsPerTable: data.seatsPerTable,
       },
@@ -124,6 +139,8 @@ export async function setTournamentStatus(
   revalidatePath(`/admin/tornei/${tournamentId}`);
   revalidatePath("/admin/tornei");
   revalidatePath("/");
+  revalidatePath("/tornei");
+  revalidatePath(`/tornei/${tournamentId}`);
 }
 
 export async function uploadPoster(tournamentId: string, formData: FormData) {
@@ -132,23 +149,31 @@ export async function uploadPoster(tournamentId: string, formData: FormData) {
   if (!(file instanceof File) || file.size === 0) {
     throw new Error("Nessuna immagine selezionata.");
   }
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
-    throw new Error(
-      "Upload non configurato: manca BLOB_READ_WRITE_TOKEN (Vercel Blob).",
-    );
-  }
 
-  const blob = await put(`locandine/${tournamentId}-${file.name}`, file, {
-    access: "public",
-    addRandomSuffix: true,
-  });
+  const media = await createMediaFromUpload(file, `locandine/${tournamentId}`);
 
   await prisma.tournament.update({
     where: { id: tournamentId },
-    data: { posterImageUrl: blob.url },
+    data: { posterMediaId: media.id },
   });
 
   revalidatePath(`/admin/tornei/${tournamentId}`);
   revalidatePath(`/tornei/${tournamentId}`);
+  revalidatePath("/tornei");
+  revalidatePath("/");
+}
+
+export async function updatePosterFocalPoint(
+  mediaId: string,
+  focalX: number,
+  focalY: number,
+) {
+  await requireAdmin();
+  await prisma.media.update({
+    where: { id: mediaId },
+    data: { focalX, focalY },
+  });
+  revalidatePath("/tornei");
+  revalidatePath("/");
   revalidatePath("/");
 }

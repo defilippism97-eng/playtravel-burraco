@@ -1,33 +1,31 @@
 "use client";
 
 import { useRef, useTransition } from "react";
-import Image from "next/image";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { uploadPoster } from "../actions";
+import { FocalPointPicker } from "@/components/focal-point-picker";
+import { uploadPoster, updatePosterFocalPoint } from "../actions";
 
 export function PosterUpload({
   tournamentId,
-  currentUrl,
+  poster,
 }: {
   tournamentId: string;
-  currentUrl: string | null;
+  poster: { id: string; url: string; focalX: number; focalY: number } | null;
 }) {
   const [isPending, startTransition] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
 
   return (
     <div className="flex flex-col gap-3">
-      {currentUrl ? (
-        <div className="relative h-48 w-36 overflow-hidden rounded-md border">
-          <Image
-            src={currentUrl}
-            alt="Locandina del torneo"
-            fill
-            className="object-cover"
-            sizes="144px"
-          />
-        </div>
+      {poster ? (
+        <FocalPointPicker
+          url={poster.url}
+          focalX={poster.focalX}
+          focalY={poster.focalY}
+          alt="Locandina del torneo"
+          onChange={(x, y) => updatePosterFocalPoint(poster.id, x, y)}
+        />
       ) : (
         <div className="flex h-48 w-36 items-center justify-center rounded-md border border-dashed text-center text-xs text-muted-foreground">
           Nessuna locandina
@@ -58,7 +56,7 @@ export function PosterUpload({
           className="text-sm"
         />
         <Button type="submit" size="sm" disabled={isPending} variant="outline">
-          {isPending ? "Caricamento…" : "Carica"}
+          {isPending ? "Caricamento…" : poster ? "Sostituisci" : "Carica"}
         </Button>
       </form>
     </div>

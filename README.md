@@ -21,7 +21,7 @@ npx prisma dev -d --name burraco-dev   # avvia un Postgres locale, stampa la con
 
 Copia la connection string stampata in `DATABASE_URL` (e `DIRECT_URL`) in `.env`.
 
-**Nota sul workflow di migrazione in locale**: il server locale di `prisma dev` non supporta correttamente il meccanismo di *shadow database* usato da `prisma migrate dev` (le nuove migrazioni falliscono con errori tipo `type "X" already exists`). Il workflow che funziona è:
+**Nota sul workflow di migrazione in locale**: il server locale di `prisma dev` non supporta correttamente il meccanismo di *shadow database* usato da `prisma migrate dev` (le nuove migrazioni falliscono con errori tipo `type "X" already exists`). Serve anche impostare `SHADOW_DATABASE_URL` in `.env` (vedi `.env.example`) perché `prisma migrate diff` richiede `datasource.shadowDatabaseUrl` in `prisma.config.ts`. Il workflow che funziona è:
 
 ```bash
 # dopo aver modificato prisma/schema.prisma:

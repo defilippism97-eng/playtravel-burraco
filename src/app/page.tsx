@@ -1,15 +1,17 @@
 import Link from "next/link";
-import Image from "next/image";
 import { prisma } from "@/lib/prisma";
 import { formatTournamentDateTime } from "@/lib/datetime";
 import { HomeHero } from "@/components/home-hero";
 import { Badge } from "@/components/ui/badge";
+import { FocalImage } from "@/components/focal-image";
+import { venueLabel } from "@/lib/tournament-venue";
 
 export default async function Home() {
   const [nextTournament] = await prisma.tournament.findMany({
     where: { status: "PUBLISHED", dateTime: { gte: new Date() } },
     orderBy: { dateTime: "asc" },
     take: 1,
+    include: { posterMedia: true },
   });
 
   return (
@@ -30,15 +32,15 @@ export default async function Home() {
                 ? formatTournamentDateTime(nextTournament.dateTime)
                 : "Torna presto per il prossimo appuntamento."
             }
-            location={nextTournament?.location}
-            imageUrl={nextTournament?.posterImageUrl ?? null}
+            location={nextTournament ? venueLabel[nextTournament.venue] : undefined}
+            poster={nextTournament?.posterMedia ?? null}
           />
           <FeaturedTile
             href="/vacanze"
             eyebrow="Vacanza"
             title="Il prossimo viaggio è in arrivo"
             subtitle="Presto il catalogo delle nostre vacanze con burraco."
-            imageUrl={null}
+            poster={null}
           />
         </div>
       </section>
@@ -52,27 +54,26 @@ function FeaturedTile({
   title,
   subtitle,
   location,
-  imageUrl,
+  poster,
 }: {
   href: string;
   eyebrow: string;
   title: string;
   subtitle: string;
   location?: string;
-  imageUrl: string | null;
+  poster: { url: string; focalX: number; focalY: number } | null;
 }) {
   return (
     <Link
       href={href}
       className="group relative flex aspect-4/3 flex-col justify-end overflow-hidden rounded-2xl border border-border bg-brand-navy-deep"
     >
-      {imageUrl && (
-        <Image
-          src={imageUrl}
+      {poster && (
+        <FocalImage
+          media={poster}
           alt={title}
-          fill
-          className="object-cover transition-transform duration-300 group-hover:scale-105"
           sizes="(min-width: 640px) 50vw, 100vw"
+          className="transition-transform duration-300 group-hover:scale-105"
         />
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-brand-navy-deep via-brand-navy-deep/40 to-transparent" />

@@ -33,6 +33,66 @@ enum TournamentStatus {
   CLOSED
 }
 
+enum TournamentVenue {
+  FRASCATI
+  COLONNA
+  VILLAGGIO_PRENESTINO
+  CASTELVERDE
+}
+
+enum TimeSlot {
+  POMERIDIANO
+  SERALE
+}
+
+enum PageSlug {
+  HOME
+  CHI_SIAMO
+  CONTATTI
+  UNISCITI_A_NOI
+}
+
+// --- Contenuti gestiti da admin (immagini e testi editoriali) ---
+
+model Media {
+  id        String   @id @default(cuid())
+  url       String
+  focalX    Float    @default(0.5) // 0..1, punto focale per il ritaglio automatico
+  focalY    Float    @default(0.5)
+  alt       String?
+  createdAt DateTime @default(now())
+
+  tournamentPoster Tournament?
+  galleryItems     GalleryItem[]
+}
+
+// Testi delle pagine istituzionali, modificabili da admin senza deploy.
+// "data" è validato lato server da uno schema Zod dedicato per slug,
+// non un editor JSON libero.
+model PageContent {
+  id        String   @id @default(cuid())
+  slug      PageSlug @unique
+  data      Json
+  updatedAt DateTime @updatedAt
+
+  galleryItems GalleryItem[]
+}
+
+// Galleria ordinabile riusabile da più proprietari (per ora solo PageContent;
+// altri proprietari si aggiungono come colonna FK nullable in più, senza
+// toccare questa struttura).
+model GalleryItem {
+  id            String  @id @default(cuid())
+  order         Int
+  mediaId       String
+  pageContentId String?
+
+  media       Media        @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  pageContent PageContent? @relation(fields: [pageContentId], references: [id], onDelete: Cascade)
+
+  @@index([pageContentId])
+}
+
 // --- Auth.js (NextAuth) ---
 
 model User {
@@ -104,13 +164,18 @@ model Tournament {
   id               String           @id @default(cuid())
   title            String
   dateTime         DateTime
-  location         String
+  venue            TournamentVenue // sede, valore fisso — usato per il filtro pubblico
+  timeSlot         TimeSlot // fascia oraria dichiarata dall'admin — non derivata dall'orario
+  locationName     String // nome del circolo/struttura, testo libero (visualizzazione)
   address          String
   lat              Float?
   lng              Float?
-  posterImageUrl   String?
+  posterMediaId    String? @unique
   format           String // tipologia torneo, testo libero admin
+  schedule         String? // programma orario, testo libero
   infoText         String? // altre info (cena, pause, ecc.)
+  feeTournamentCents Int? // quota torneo, in centesimi
+  feeBuffetCents   Int? // quota buffet, in centesimi
   tableCount       Int
   seatsPerTable    Int              @default(4)
   registrationOpen Boolean          @default(true)
@@ -118,6 +183,8 @@ model Tournament {
   reminderSentAt   DateTime?
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
+
+  posterMedia Media? @relation(fields: [posterMediaId], references: [id])
 
   tables        TournamentTable[]
   pairs         Pair[]

@@ -1,24 +1,66 @@
 import Link from "next/link";
-import Image from "next/image";
 import { prisma } from "@/lib/prisma";
 import { formatTournamentDateTime } from "@/lib/datetime";
 import { Badge } from "@/components/ui/badge";
+import { FocalImage } from "@/components/focal-image";
+import {
+  venueLabel,
+  timeSlotLabel,
+} from "@/lib/tournament-venue";
+import {
+  computeTournamentBadge,
+  tournamentBadgeLabel,
+} from "@/lib/tournament-status";
+import { TorneiFilters } from "./tornei-filters";
+import type { TournamentVenue, TimeSlot } from "@/generated/prisma/enums";
 
 export const metadata = {
   title: "Tornei",
 };
 
-export default async function TorneiPage() {
+const badgeClass: Record<string, string> = {
+  aperte: "bg-brand-green text-brand-cream hover:bg-brand-green",
+  "sold-out": "bg-muted-foreground text-background hover:bg-muted-foreground",
+  chiuse: "bg-brand-red text-brand-cream hover:bg-brand-red",
+};
+
+export default async function TorneiPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ sede?: string; fascia?: string }>;
+}) {
+  const { sede, fascia } = await searchParams;
+  const venue = sede as TournamentVenue | undefined;
+  const timeSlot = fascia as TimeSlot | undefined;
+
   const now = new Date();
   const [upcoming, past] = await Promise.all([
     prisma.tournament.findMany({
-      where: { status: "PUBLISHED", dateTime: { gte: now } },
+      where: {
+        status: "PUBLISHED",
+        dateTime: { gte: now },
+        ...(venue ? { venue } : {}),
+        ...(timeSlot ? { timeSlot } : {}),
+      },
       orderBy: { dateTime: "asc" },
+      include: {
+        posterMedia: true,
+        pairs: { where: { tableId: { not: null } } },
+      },
     }),
     prisma.tournament.findMany({
-      where: { status: "PUBLISHED", dateTime: { lt: now } },
+      where: {
+        status: "PUBLISHED",
+        dateTime: { lt: now },
+        ...(venue ? { venue } : {}),
+        ...(timeSlot ? { timeSlot } : {}),
+      },
       orderBy: { dateTime: "desc" },
       take: 12,
+      include: {
+        posterMedia: true,
+        pairs: { where: { tableId: { not: null } } },
+      },
     }),
   ]);
 
@@ -34,10 +76,12 @@ export default async function TorneiPage() {
         </p>
       </div>
 
+      <TorneiFilters />
+
       <TournamentGrid
         title="Prossimi tornei"
         tournaments={upcoming}
-        emptyLabel="Nessun torneo in programma al momento."
+        emptyLabel="Nessun torneo in programma con questi filtri."
       />
 
       {past.length > 0 && (
@@ -47,6 +91,21 @@ export default async function TorneiPage() {
   );
 }
 
+type TournamentCardData = {
+  id: string;
+  title: string;
+  dateTime: Date;
+  venue: TournamentVenue;
+  timeSlot: TimeSlot;
+  locationName: string;
+  registrationOpen: boolean;
+  status: string;
+  tableCount: number;
+  seatsPerTable: number;
+  posterMedia: { url: string; focalX: number; focalY: number } | null;
+  pairs: unknown[];
+};
+
 function TournamentGrid({
   title,
   tournaments,
@@ -54,13 +113,7 @@ function TournamentGrid({
   muted,
 }: {
   title: string;
-  tournaments: {
-    id: string;
-    title: string;
-    dateTime: Date;
-    location: string;
-    posterImageUrl: string | null;
-  }[];
+  tournaments: TournamentCardData[];
   emptyLabel?: string;
   muted?: boolean;
 }) {
@@ -71,38 +124,58 @@ function TournamentGrid({
         <p className="text-sm text-muted-foreground">{emptyLabel}</p>
       )}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-        {tournaments.map((t) => (
-          <Link
-            key={t.id}
-            href={`/tornei/${t.id}`}
-            className={`flex flex-col gap-2 rounded-lg border p-2 transition-colors hover:bg-muted/50 ${muted ? "opacity-70" : ""}`}
-          >
-            <div className="relative aspect-3/4 w-full overflow-hidden rounded-md bg-muted">
-              {t.posterImageUrl ? (
-                <Image
-                  src={t.posterImageUrl}
-                  alt={`Locandina ${t.title}`}
-                  fill
-                  className="object-cover"
-                  sizes="(min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw"
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center p-2 text-center text-xs text-muted-foreground">
-                  {t.title}
+        {tournaments.map((t) => {
+          const badge = computeTournamentBadge({
+            registrationOpen: t.registrationOpen,
+            status: t.status,
+            tableCount: t.tableCount,
+            seatsPerTable: t.seatsPerTable,
+            occupiedPairSlots: t.pairs.length,
+          });
+          return (
+            <Link
+              key={t.id}
+              href={`/tornei/${t.id}`}
+              className={`group flex flex-col gap-2 rounded-lg border p-2 transition-colors hover:bg-muted/50 ${muted ? "opacity-70" : ""}`}
+            >
+              <div className="relative aspect-3/4 w-full overflow-hidden rounded-md bg-muted">
+                {t.posterMedia ? (
+                  <FocalImage
+                    media={t.posterMedia}
+                    alt={`Locandina ${t.title}`}
+                    sizes="(min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw"
+                    className="transition-transform duration-300 group-hover:scale-105"
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center p-2 text-center text-xs text-muted-foreground">
+                    {t.title}
+                  </div>
+                )}
+                {!muted && (
+                  <Badge
+                    className={`absolute top-1.5 left-1.5 text-[10px] ${badgeClass[badge]}`}
+                  >
+                    {tournamentBadgeLabel[badge]}
+                  </Badge>
+                )}
+              </div>
+              <div>
+                <p className="line-clamp-2 text-sm font-medium">{t.title}</p>
+                <p className="text-xs text-muted-foreground">
+                  {formatTournamentDateTime(t.dateTime)}
+                </p>
+                <div className="mt-1 flex flex-wrap gap-1">
+                  <Badge variant="outline" className="text-[10px]">
+                    {venueLabel[t.venue]}
+                  </Badge>
+                  <Badge variant="outline" className="text-[10px]">
+                    {timeSlotLabel[t.timeSlot]}
+                  </Badge>
                 </div>
-              )}
-            </div>
-            <div>
-              <p className="line-clamp-2 text-sm font-medium">{t.title}</p>
-              <p className="text-xs text-muted-foreground">
-                {formatTournamentDateTime(t.dateTime)}
-              </p>
-              <Badge variant="outline" className="mt-1 text-[10px]">
-                {t.location}
-              </Badge>
-            </div>
-          </Link>
-        ))}
+              </div>
+            </Link>
+          );
+        })}
       </div>
     </section>
   );

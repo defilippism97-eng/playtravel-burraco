@@ -8,5 +8,8 @@ export default defineConfig({
   },
   datasource: {
     url: env("DATABASE_URL"),
+    // solo per `prisma migrate diff` in locale (vedi README); assente in
+    // produzione, dove si usa solo `migrate deploy` e non serve.
+    shadowDatabaseUrl: process.env.SHADOW_DATABASE_URL,
   },
 });

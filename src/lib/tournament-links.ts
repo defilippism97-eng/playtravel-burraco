@@ -7,7 +7,7 @@ function toGoogleDate(date: Date) {
 export function googleCalendarUrl(tournament: {
   title: string;
   dateTime: Date;
-  location: string;
+  locationName: string;
   address: string;
   format: string;
   infoText: string | null;
@@ -23,7 +23,7 @@ export function googleCalendarUrl(tournament: {
     text: tournament.title,
     dates: `${toGoogleDate(start)}/${toGoogleDate(end)}`,
     details,
-    location: `${tournament.location}, ${tournament.address}`,
+    location: `${tournament.locationName}, ${tournament.address}`,
   });
 
   return `https://calendar.google.com/calendar/render?${params.toString()}`;

@@ -54,7 +54,7 @@ export default async function AdminTorneiPage() {
                     dateStyle: "medium",
                     timeStyle: "short",
                   }).format(t.dateTime)}{" "}
-                  · {t.location}
+                  · {t.locationName}
                 </p>
               </div>
               <Badge

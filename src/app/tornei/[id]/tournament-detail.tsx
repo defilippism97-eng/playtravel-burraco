@@ -1,0 +1,208 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+import { auth } from "@/auth";
+import { formatTournamentDateTime } from "@/lib/datetime";
+import { FocalImage } from "@/components/focal-image";
+import {
+  googleCalendarUrl,
+  googleMapsEmbedSrc,
+  googleMapsSearchUrl,
+} from "@/lib/tournament-links";
+import { venueLabel, timeSlotLabel } from "@/lib/tournament-venue";
+import {
+  computeTournamentBadge,
+  tournamentBadgeLabel,
+} from "@/lib/tournament-status";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+
+const badgeClass: Record<string, string> = {
+  aperte: "bg-brand-green text-brand-cream hover:bg-brand-green",
+  "sold-out": "bg-muted-foreground text-background hover:bg-muted-foreground",
+  chiuse: "bg-brand-red text-brand-cream hover:bg-brand-red",
+};
+
+function formatEuro(cents: number | null) {
+  if (cents == null) return null;
+  return (cents / 100).toLocaleString("it-IT", {
+    style: "currency",
+    currency: "EUR",
+  });
+}
+
+export async function TournamentDetail({ id }: { id: string }) {
+  const [tournament, session] = await Promise.all([
+    prisma.tournament.findUnique({
+      where: { id },
+      include: {
+        pairs: { where: { tableId: { not: null } } },
+        posterMedia: true,
+      },
+    }),
+    auth(),
+  ]);
+
+  if (!tournament) notFound();
+  const isAdmin = session?.user?.role === "ADMIN";
+  if (tournament.status !== "PUBLISHED" && !isAdmin) notFound();
+
+  const totalPairSlots =
+    tournament.tableCount * Math.floor(tournament.seatsPerTable / 2);
+  const occupiedPairSlots = tournament.pairs.length;
+  const badge = computeTournamentBadge({
+    registrationOpen: tournament.registrationOpen,
+    status: tournament.status,
+    tableCount: tournament.tableCount,
+    seatsPerTable: tournament.seatsPerTable,
+    occupiedPairSlots,
+  });
+
+  const feeTournament = formatEuro(tournament.feeTournamentCents);
+  const feeBuffet = formatEuro(tournament.feeBuffetCents);
+
+  return (
+    <div className="flex flex-col gap-6">
+      {tournament.status !== "PUBLISHED" && (
+        <Badge variant="secondary" className="self-start">
+          Anteprima admin — torneo non ancora pubblicato
+        </Badge>
+      )}
+
+      <div className="flex flex-col gap-4 sm:flex-row">
+        <div className="relative aspect-3/4 w-full max-w-[220px] shrink-0 overflow-hidden rounded-lg border bg-muted">
+          {tournament.posterMedia ? (
+            <FocalImage
+              media={tournament.posterMedia}
+              alt={`Locandina ${tournament.title}`}
+              sizes="220px"
+              priority
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center p-4 text-center text-sm text-muted-foreground">
+              {tournament.title}
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-1 flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge className={badgeClass[badge]}>
+              {tournamentBadgeLabel[badge]}
+            </Badge>
+            <Badge variant="outline">{timeSlotLabel[tournament.timeSlot]}</Badge>
+          </div>
+          <h1 className="text-2xl font-semibold">{tournament.title}</h1>
+          <p className="text-muted-foreground">
+            {formatTournamentDateTime(tournament.dateTime)}
+          </p>
+          <p className="font-medium">
+            {tournament.locationName} · {venueLabel[tournament.venue]}
+          </p>
+          <p className="text-sm text-muted-foreground">{tournament.address}</p>
+
+          {(feeTournament || feeBuffet) && (
+            <div className="mt-1 flex flex-wrap gap-2 text-sm">
+              {feeTournament && (
+                <span className="rounded-md bg-muted px-2 py-1">
+                  Quota torneo: <strong>{feeTournament}</strong>
+                </span>
+              )}
+              {feeBuffet && (
+                <span className="rounded-md bg-muted px-2 py-1">
+                  Quota buffet: <strong>{feeBuffet}</strong>
+                </span>
+              )}
+            </div>
+          )}
+
+          <div className="mt-2 flex flex-wrap gap-2">
+            {tournament.posterMedia && (
+              <Button asChild size="sm" variant="outline">
+                <a
+                  href={tournament.posterMedia.url}
+                  download
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Scarica locandina
+                </a>
+              </Button>
+            )}
+            <Button asChild size="sm" variant="outline">
+              <a
+                href={googleCalendarUrl(tournament)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Aggiungi al calendario
+              </a>
+            </Button>
+            <Button asChild size="sm" variant="outline">
+              <a
+                href={googleMapsSearchUrl(tournament.address)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Indicazioni stradali
+              </a>
+            </Button>
+          </div>
+
+          <div className="mt-2">
+            <Button asChild disabled={badge !== "aperte"}>
+              <Link
+                href={
+                  session?.user
+                    ? `/tornei/${tournament.id}/iscrizione`
+                    : `/login?callbackUrl=${encodeURIComponent(`/tornei/${tournament.id}/iscrizione`)}`
+                }
+                aria-disabled={badge !== "aperte"}
+                className={badge !== "aperte" ? "pointer-events-none opacity-50" : ""}
+              >
+                {badge === "aperte" ? "Iscriviti al torneo" : "Iscrizioni non disponibili"}
+              </Link>
+            </Button>
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span
+                className={`inline-block size-1.5 rounded-full ${occupiedPairSlots < totalPairSlots ? "bg-brand-green" : "bg-brand-red"}`}
+              />
+              {occupiedPairSlots} / {totalPairSlots} coppie iscritte
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <section>
+        <h2 className="mb-1 text-lg font-medium">Tipologia torneo</h2>
+        <p className="whitespace-pre-wrap text-sm">{tournament.format}</p>
+      </section>
+
+      {tournament.schedule && (
+        <section>
+          <h2 className="mb-1 text-lg font-medium">Programma orario</h2>
+          <p className="whitespace-pre-wrap text-sm">{tournament.schedule}</p>
+        </section>
+      )}
+
+      {tournament.infoText && (
+        <section>
+          <h2 className="mb-1 text-lg font-medium">Altre informazioni</h2>
+          <p className="whitespace-pre-wrap text-sm">{tournament.infoText}</p>
+        </section>
+      )}
+
+      <section>
+        <h2 className="mb-2 text-lg font-medium">Come arrivare</h2>
+        <div className="overflow-hidden rounded-lg border">
+          <iframe
+            title="Mappa location torneo"
+            src={googleMapsEmbedSrc(tournament.address)}
+            className="h-64 w-full"
+            loading="lazy"
+          />
+        </div>
+      </section>
+    </div>
+  );
+}

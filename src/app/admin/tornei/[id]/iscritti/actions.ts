@@ -49,7 +49,7 @@ export async function sendReminder(tournamentId: string) {
       react: ReminderEmail({
         title: tournament.title,
         dateTimeFormatted: formatTournamentDateTime(tournament.dateTime),
-        location: tournament.location,
+        location: tournament.locationName,
         address: tournament.address,
         format: tournament.format,
         infoText: tournament.infoText,
