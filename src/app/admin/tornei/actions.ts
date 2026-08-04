@@ -162,18 +162,3 @@ export async function uploadPoster(tournamentId: string, formData: FormData) {
   revalidatePath("/tornei");
   revalidatePath("/");
 }
-
-export async function updatePosterFocalPoint(
-  mediaId: string,
-  focalX: number,
-  focalY: number,
-) {
-  await requireAdmin();
-  await prisma.media.update({
-    where: { id: mediaId },
-    data: { focalX, focalY },
-  });
-  revalidatePath("/tornei");
-  revalidatePath("/");
-  revalidatePath("/");
-}

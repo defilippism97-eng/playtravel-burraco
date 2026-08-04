@@ -1,21 +1,31 @@
 import Link from "next/link";
 import { BrandMark } from "@/components/brand-mark";
 import { FacebookIcon, WhatsAppIcon } from "@/components/social-icons";
+import { getPageContent } from "@/lib/page-content";
+import {
+  contattiContentSchema,
+  defaultContattiContent,
+} from "@/lib/validation/page-content";
 
-const socialLinks = [
-  {
-    label: "Facebook",
-    href: "https://www.facebook.com/61572984722278/",
-    icon: FacebookIcon,
-  },
-  {
-    label: "Canale WhatsApp",
-    href: "https://whatsapp.com/channel/0029Vb2sFeLKLaHsx0wM5k1z",
-    icon: WhatsAppIcon,
-  },
-];
+export async function SiteFooter() {
+  const content = await getPageContent(
+    "CONTATTI",
+    contattiContentSchema,
+    defaultContattiContent,
+  );
+  const socialLinks = [
+    content.facebookUrl && {
+      label: "Facebook",
+      href: content.facebookUrl,
+      icon: FacebookIcon,
+    },
+    content.whatsappUrl && {
+      label: "Canale WhatsApp",
+      href: content.whatsappUrl,
+      icon: WhatsAppIcon,
+    },
+  ].filter(Boolean) as { label: string; href: string; icon: typeof FacebookIcon }[];
 
-export function SiteFooter() {
   return (
     <footer className="border-t border-brand-navy-deep/60 bg-brand-navy text-brand-cream">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-3">

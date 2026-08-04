@@ -4,7 +4,8 @@ import { useRef, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { FocalPointPicker } from "@/components/focal-point-picker";
-import { uploadPoster, updatePosterFocalPoint } from "../actions";
+import { uploadPoster } from "../actions";
+import { updateMediaFocalPoint } from "@/app/admin/media-actions";
 
 export function PosterUpload({
   tournamentId,
@@ -24,7 +25,7 @@ export function PosterUpload({
           focalX={poster.focalX}
           focalY={poster.focalY}
           alt="Locandina del torneo"
-          onChange={(x, y) => updatePosterFocalPoint(poster.id, x, y)}
+          onChange={(x, y) => updateMediaFocalPoint(poster.id, x, y)}
         />
       ) : (
         <div className="flex h-48 w-36 items-center justify-center rounded-md border border-dashed text-center text-xs text-muted-foreground">

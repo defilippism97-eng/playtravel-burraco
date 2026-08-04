@@ -41,6 +41,16 @@ export default async function AdminDashboardPage() {
             </CardHeader>
           </Card>
         </Link>
+        <Link href="/admin/pagine">
+          <Card className="h-full transition-colors hover:bg-muted/50">
+            <CardHeader>
+              <CardTitle>Pagine del sito</CardTitle>
+              <CardDescription>
+                Testi e immagini di Home, Chi siamo e Contatti.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        </Link>
       </div>
     </div>
   );

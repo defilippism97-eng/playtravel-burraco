@@ -5,18 +5,30 @@ import { HomeHero } from "@/components/home-hero";
 import { Badge } from "@/components/ui/badge";
 import { FocalImage } from "@/components/focal-image";
 import { venueLabel } from "@/lib/tournament-venue";
+import { getPageContent } from "@/lib/page-content";
+import { homeContentSchema, defaultHomeContent } from "@/lib/validation/page-content";
 
 export default async function Home() {
-  const [nextTournament] = await prisma.tournament.findMany({
-    where: { status: "PUBLISHED", dateTime: { gte: new Date() } },
-    orderBy: { dateTime: "asc" },
-    take: 1,
-    include: { posterMedia: true },
-  });
+  const [nextTournament, homeContent] = await Promise.all([
+    prisma.tournament.findFirst({
+      where: { status: "PUBLISHED", dateTime: { gte: new Date() } },
+      orderBy: { dateTime: "asc" },
+      include: { posterMedia: true },
+    }),
+    getPageContent("HOME", homeContentSchema, defaultHomeContent),
+  ]);
+  const heroMedia = homeContent.heroMediaId
+    ? await prisma.media.findUnique({ where: { id: homeContent.heroMediaId } })
+    : null;
 
   return (
     <div className="flex flex-col">
-      <HomeHero />
+      <HomeHero
+        eyebrow={homeContent.heroEyebrow}
+        title={homeContent.heroTitle}
+        subtitle={homeContent.heroSubtitle}
+        media={heroMedia}
+      />
 
       <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-14">
         <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold">
