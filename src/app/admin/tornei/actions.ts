@@ -12,17 +12,16 @@ function parseTournamentForm(formData: FormData) {
   const parsed = tournamentSchema.safeParse({
     title: formData.get("title"),
     dateTime: formData.get("dateTime"),
-    venue: formData.get("venue"),
+    venueId: formData.get("venueId"),
     timeSlot: formData.get("timeSlot"),
-    locationName: formData.get("locationName"),
-    address: formData.get("address"),
     format: formData.get("format"),
+    teamFormat: formData.get("teamFormat"),
     schedule: formData.get("schedule"),
     infoText: formData.get("infoText"),
     feeTournament: formData.get("feeTournament"),
     feeBuffet: formData.get("feeBuffet"),
+    buffetMode: formData.get("buffetMode"),
     tableCount: formData.get("tableCount"),
-    seatsPerTable: formData.get("seatsPerTable"),
   });
   if (!parsed.success) {
     throw new Error(parsed.error.issues[0]?.message ?? "Dati non validi.");
@@ -75,17 +74,16 @@ export async function createTournament(formData: FormData) {
       data: {
         title: data.title,
         dateTime: data.dateTime,
-        venue: data.venue,
+        venueId: data.venueId,
         timeSlot: data.timeSlot,
-        locationName: data.locationName,
-        address: data.address,
         format: data.format,
+        teamFormat: data.teamFormat,
         schedule: data.schedule,
         infoText: data.infoText,
         feeTournamentCents: data.feeTournament,
         feeBuffetCents: data.feeBuffet,
+        buffetMode: data.buffetMode,
         tableCount: data.tableCount,
-        seatsPerTable: data.seatsPerTable,
       },
     });
     await syncTables(tx, created.id, data.tableCount);
@@ -106,17 +104,16 @@ export async function updateTournament(tournamentId: string, formData: FormData)
       data: {
         title: data.title,
         dateTime: data.dateTime,
-        venue: data.venue,
+        venueId: data.venueId,
         timeSlot: data.timeSlot,
-        locationName: data.locationName,
-        address: data.address,
         format: data.format,
+        teamFormat: data.teamFormat,
         schedule: data.schedule,
         infoText: data.infoText,
         feeTournamentCents: data.feeTournament,
         feeBuffetCents: data.feeBuffet,
+        buffetMode: data.buffetMode,
         tableCount: data.tableCount,
-        seatsPerTable: data.seatsPerTable,
       },
     });
     await syncTables(tx, tournamentId, data.tableCount);

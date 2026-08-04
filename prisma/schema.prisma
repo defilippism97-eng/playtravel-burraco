@@ -22,9 +22,9 @@ enum ApprovalStatus {
 }
 
 enum Level {
-  AMATORE
-  INTERMEDIO
-  PROFESSIONISTA
+  BASE
+  MEDIO
+  AVANZATO
 }
 
 // Stato condiviso da tornei e viaggi (ciclo di vita dell'annuncio pubblico).
@@ -44,6 +44,27 @@ enum TournamentVenue {
 enum TimeSlot {
   POMERIDIANO
   SERALE
+}
+
+// Pilota solo l'esportazione (vedi Tournament.teamFormat) — la modalità di
+// iscrizione è sempre la stessa (coppia o singolo in cerca di compagno).
+enum TournamentTeamFormat {
+  COPPIE
+  SINGOLI
+  SQUADRE
+}
+
+enum BuffetMode {
+  NESSUNO
+  OBBLIGATORIO
+  OPZIONALE
+}
+
+enum PairingProposalStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
 }
 
 enum PageSlug {
@@ -132,6 +153,7 @@ model User {
   emailVerified     DateTime?
   passwordHash      String? // null se login solo Google
   name              String
+  phone             String? // obbligatorio per iscriversi a tornei/viaggi, non per accedere al sito
   image             String?
   role              Role           @default(USER)
   approvalStatus    ApprovalStatus @default(PENDING)
@@ -143,6 +165,7 @@ model User {
   sessions               Session[]
   players                Player[]                @relation("PlayerCreatedBy")
   registrations          Registration[]          @relation("RegisteredBy")
+  pairsRegistered        Pair[]                  @relation("PairRegisteredBy")
   tripBookings           TripBooking[]
   emailLogs              EmailLog[]
   membershipApplications MembershipApplication[]
@@ -191,32 +214,48 @@ model AppSettings {
   autoApproveSignups Boolean @default(false)
 }
 
+// --- Sedi riutilizzabili ---
+// L'area (Frascati/Colonna/...) resta un valore fisso per il filtro
+// pubblico; nome/indirizzo/coordinate sono la sede reale, non ridigitata a
+// ogni torneo. lat/lng restano nulli finché non è collegata la ricerca su
+// mappa (serve una chiave Google Maps API, non ancora configurata).
+
+model Venue {
+  id        String          @id @default(cuid())
+  area      TournamentVenue
+  name      String // nome della struttura, es. "Circolo Ricreativo XYZ"
+  address   String
+  lat       Float?
+  lng       Float?
+  createdAt DateTime        @default(now())
+
+  tournaments Tournament[]
+}
+
 // --- Tornei ---
 
 model Tournament {
-  id                 String          @id @default(cuid())
+  id                 String               @id @default(cuid())
   title              String
   dateTime           DateTime
-  venue              TournamentVenue // sede, valore fisso — usato per il filtro pubblico
+  venueId            String
   timeSlot           TimeSlot // fascia oraria dichiarata dall'admin — non derivata dall'orario
-  locationName       String // nome del circolo/struttura, testo libero (visualizzazione)
-  address            String
-  lat                Float?
-  lng                Float?
-  posterMediaId      String?         @unique
-  format             String // tipologia torneo, testo libero admin
+  posterMediaId      String?              @unique
+  format             String // tipologia torneo, testo libero admin (descrittivo)
+  teamFormat         TournamentTeamFormat @default(COPPIE) // pilota solo l'esportazione
   schedule           String? // programma orario, testo libero
   infoText           String? // altre info (cena, pause, ecc.)
   feeTournamentCents Int? // quota torneo, in centesimi
   feeBuffetCents     Int? // quota buffet, in centesimi
-  tableCount         Int
-  seatsPerTable      Int             @default(4)
-  registrationOpen   Boolean         @default(true)
-  status             ListingStatus   @default(DRAFT)
+  buffetMode         BuffetMode           @default(NESSUNO)
+  tableCount         Int // tetto massimo di tavoli, non un numero fisso
+  registrationOpen   Boolean              @default(true)
+  status             ListingStatus        @default(DRAFT)
   reminderSentAt     DateTime?
-  createdAt          DateTime        @default(now())
-  updatedAt          DateTime        @updatedAt
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
 
+  venue       Venue  @relation(fields: [venueId], references: [id])
   posterMedia Media? @relation(fields: [posterMediaId], references: [id])
 
   tables        TournamentTable[]
@@ -255,20 +294,50 @@ model Player {
   @@index([createdByUserId])
 }
 
-// --- Coppia: unità di piazzamento al tavolo ---
+// --- Coppia ---
+// capacitySlot è la vera guardia di capienza (claimata atomicamente in
+// fase di iscrizione, 1..tableCount*2 — vedi lib/booking.ts): non è una
+// posizione fisica. tableId/tableSlot sono assegnati solo dall'admin, in
+// un secondo momento, e hanno il proprio vincolo unique separato.
 
 model Pair {
-  id           String  @id @default(cuid())
-  tournamentId String
-  tableId      String?
-  slot         Int? // 1 o 2 = quale coppia al tavolo
+  id                 String   @id @default(cuid())
+  tournamentId       String
+  capacitySlot       Int
+  fantasyName        String? // nome di fantasia, finisce nella colonna "Squadra" dell'export
+  tableId            String?
+  tableSlot          Int? // 1 o 2 = quale coppia al tavolo
+  registeredByUserId String? // null per le coppie ricomposte dallo shuffle: non hanno un unico "registrante"
+  createdAt          DateTime @default(now())
 
-  tournament    Tournament       @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
-  table         TournamentTable? @relation(fields: [tableId], references: [id])
-  registrations Registration[]
+  tournament   Tournament       @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  table        TournamentTable? @relation(fields: [tableId], references: [id])
+  registeredBy User?            @relation("PairRegisteredBy", fields: [registeredByUserId], references: [id])
 
-  @@unique([tableId, slot])
-  @@index([tournamentId])
+  registrations     Registration[]
+  proposalsSent     PairingProposal[] @relation("ProposalFrom")
+  proposalsReceived PairingProposal[] @relation("ProposalTo")
+
+  @@unique([tournamentId, capacitySlot])
+  @@unique([tableId, tableSlot])
+}
+
+// Bacheca dei singoli: chi cerca compagno propone l'abbinamento a un'altra
+// coppia aperta (un solo posto occupato); se accettata, il posto libero
+// dell'altra coppia viene riempito e questa coppia viene eliminata,
+// liberando il suo capacitySlot.
+
+model PairingProposal {
+  id         String                @id @default(cuid())
+  fromPairId String
+  toPairId   String
+  status     PairingProposalStatus @default(PENDING)
+  createdAt  DateTime              @default(now())
+
+  fromPair Pair @relation("ProposalFrom", fields: [fromPairId], references: [id], onDelete: Cascade)
+  toPair   Pair @relation("ProposalTo", fields: [toPairId], references: [id], onDelete: Cascade)
+
+  @@unique([fromPairId, toPairId])
 }
 
 // --- Registrazione: un posto della coppia ---
@@ -282,6 +351,7 @@ model Registration {
   registeredByUserId String
   declaredLevel      Level // livello dichiarato in fase di iscrizione (snapshot)
   allowReassignment  Boolean  @default(true)
+  buffetOptIn        Boolean  @default(false) // rilevante solo se Tournament.buffetMode = OPZIONALE
   createdAt          DateTime @default(now())
 
   tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)

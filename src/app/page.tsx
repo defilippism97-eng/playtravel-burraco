@@ -14,7 +14,7 @@ export default async function Home() {
     prisma.tournament.findFirst({
       where: { status: "PUBLISHED", dateTime: { gte: new Date() } },
       orderBy: { dateTime: "asc" },
-      include: { posterMedia: true },
+      include: { posterMedia: true, venue: true },
     }),
     prisma.trip.findFirst({
       where: { status: "PUBLISHED", dateEnd: { gte: new Date() } },
@@ -50,7 +50,7 @@ export default async function Home() {
                 ? formatTournamentDateTime(nextTournament.dateTime)
                 : "Torna presto per il prossimo appuntamento."
             }
-            location={nextTournament ? venueLabel[nextTournament.venue] : undefined}
+            location={nextTournament ? venueLabel[nextTournament.venue.area] : undefined}
             poster={nextTournament?.posterMedia ?? null}
           />
           <FeaturedTile

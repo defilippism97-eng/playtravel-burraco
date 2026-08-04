@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { fromLocalDateTimeInput } from "@/lib/datetime";
-import { TournamentVenue, TimeSlot } from "@/generated/prisma/enums";
+import { TimeSlot, TournamentTeamFormat, BuffetMode } from "@/generated/prisma/enums";
 
-const venueValues = Object.values(TournamentVenue) as [
-  TournamentVenue,
-  ...TournamentVenue[],
-];
 const timeSlotValues = Object.values(TimeSlot) as [TimeSlot, ...TimeSlot[]];
+const teamFormatValues = Object.values(TournamentTeamFormat) as [
+  TournamentTeamFormat,
+  ...TournamentTeamFormat[],
+];
+const buffetModeValues = Object.values(BuffetMode) as [BuffetMode, ...BuffetMode[]];
 
 function optionalEuroToCents(v: string | undefined) {
   if (!v) return undefined;
@@ -22,11 +23,10 @@ export const tournamentSchema = z.object({
     .min(1, "Indica data e ora del torneo.")
     .transform((val) => fromLocalDateTimeInput(val))
     .refine((d) => !Number.isNaN(d.getTime()), "Data non valida."),
-  venue: z.enum(venueValues, "Indica la sede del torneo."),
+  venueId: z.string().trim().min(1, "Indica la sede del torneo."),
   timeSlot: z.enum(timeSlotValues, "Indica la fascia oraria."),
-  locationName: z.string().trim().min(2, "Indica il nome della location."),
-  address: z.string().trim().min(5, "Indica l'indirizzo completo."),
   format: z.string().trim().min(2, "Indica la tipologia di torneo."),
+  teamFormat: z.enum(teamFormatValues, "Indica il formato del torneo."),
   schedule: z
     .string()
     .trim()
@@ -45,16 +45,12 @@ export const tournamentSchema = z.object({
     .string()
     .optional()
     .transform(optionalEuroToCents),
+  buffetMode: z.enum(buffetModeValues, "Indica la modalità buffet."),
   tableCount: z.coerce
     .number()
     .int()
     .min(1, "Almeno 1 tavolo.")
     .max(60, "Massimo 60 tavoli."),
-  seatsPerTable: z.coerce
-    .number()
-    .int()
-    .min(2, "Minimo 2 posti per tavolo.")
-    .max(8, "Massimo 8 posti per tavolo."),
 });
 
 export type TournamentInput = z.infer<typeof tournamentSchema>;

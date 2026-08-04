@@ -2,6 +2,7 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,33 +15,35 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { venueOptions, timeSlotOptions } from "@/lib/tournament-venue";
-import type { TournamentVenue, TimeSlot } from "@/generated/prisma/enums";
+import { timeSlotOptions, venueLabel } from "@/lib/tournament-venue";
+import { teamFormatOptions, buffetModeOptions } from "@/lib/tournament-format";
+import type { TimeSlot, TournamentTeamFormat, BuffetMode } from "@/generated/prisma/enums";
 import { createTournament, updateTournament } from "./actions";
 
 type TournamentFormValues = {
   title: string;
   dateTime: string; // "YYYY-MM-DDTHH:mm"
-  venue: TournamentVenue;
+  venueId: string;
   timeSlot: TimeSlot;
-  locationName: string;
-  address: string;
   format: string;
+  teamFormat: TournamentTeamFormat;
   schedule: string;
   infoText: string;
   feeTournament: string; // euro, es. "15.00"
   feeBuffet: string;
+  buffetMode: BuffetMode;
   tableCount: number;
-  seatsPerTable: number;
 };
 
 export function TournamentForm({
   defaultValues,
   tournamentId,
+  venues,
   submitLabel,
 }: {
   defaultValues?: Partial<TournamentFormValues>;
   tournamentId?: string;
+  venues: { id: string; name: string; area: string }[];
   submitLabel: string;
 }) {
   const router = useRouter();
@@ -105,43 +108,30 @@ export function TournamentForm({
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="venue">Sede</Label>
-          <Select name="venue" defaultValue={defaultValues?.venue} required>
-            <SelectTrigger id="venue" className="w-full">
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="venueId">Sede</Label>
+        {venues.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Nessuna sede creata ancora.{" "}
+            <Link href="/admin/sedi/nuovo" className="underline" target="_blank">
+              Crea la prima sede
+            </Link>
+            , poi ricarica questa pagina.
+          </p>
+        ) : (
+          <Select name="venueId" defaultValue={defaultValues?.venueId} required>
+            <SelectTrigger id="venueId" className="w-full">
               <SelectValue placeholder="Scegli la sede" />
             </SelectTrigger>
             <SelectContent>
-              {venueOptions.map(([value, label]) => (
-                <SelectItem key={value} value={value}>
-                  {label}
+              {venues.map((v) => (
+                <SelectItem key={v.id} value={v.id}>
+                  {v.name} — {venueLabel[v.area as keyof typeof venueLabel]}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="locationName">Nome della struttura</Label>
-          <Input
-            id="locationName"
-            name="locationName"
-            required
-            placeholder="Es. Circolo Ricreativo XYZ"
-            defaultValue={defaultValues?.locationName}
-          />
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="address">Indirizzo (per la mappa)</Label>
-        <Input
-          id="address"
-          name="address"
-          required
-          placeholder="Via Roma 1, Frascati"
-          defaultValue={defaultValues?.address}
-        />
+        )}
       </div>
 
       <div className="flex flex-col gap-2">
@@ -153,6 +143,22 @@ export function TournamentForm({
           placeholder="Es. Torneo a coppie fisse, 6 mani da 100 punti"
           defaultValue={defaultValues?.format}
         />
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="teamFormat">Formato torneo (per l&apos;esportazione)</Label>
+        <Select name="teamFormat" defaultValue={defaultValues?.teamFormat ?? "COPPIE"} required>
+          <SelectTrigger id="teamFormat" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {teamFormatOptions.map(([value, label]) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       <div className="flex flex-col gap-2">
@@ -193,6 +199,22 @@ export function TournamentForm({
       </div>
 
       <div className="flex flex-col gap-2">
+        <Label htmlFor="buffetMode">Buffet</Label>
+        <Select name="buffetMode" defaultValue={defaultValues?.buffetMode ?? "NESSUNO"} required>
+          <SelectTrigger id="buffetMode" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {buffetModeOptions.map(([value, label]) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="flex flex-col gap-2">
         <Label htmlFor="infoText">Altre informazioni (facoltativo)</Label>
         <Textarea
           id="infoText"
@@ -202,31 +224,21 @@ export function TournamentForm({
         />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="tableCount">Numero di tavoli</Label>
-          <Input
-            id="tableCount"
-            name="tableCount"
-            type="number"
-            min={1}
-            max={60}
-            required
-            defaultValue={defaultValues?.tableCount ?? 12}
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="seatsPerTable">Posti per tavolo</Label>
-          <Input
-            id="seatsPerTable"
-            name="seatsPerTable"
-            type="number"
-            min={2}
-            max={8}
-            required
-            defaultValue={defaultValues?.seatsPerTable ?? 4}
-          />
-        </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="tableCount">Numero massimo di tavoli</Label>
+        <Input
+          id="tableCount"
+          name="tableCount"
+          type="number"
+          min={1}
+          max={60}
+          required
+          defaultValue={defaultValues?.tableCount ?? 12}
+        />
+        <p className="text-xs text-muted-foreground">
+          Tetto massimo, non un numero fisso: i tavoli effettivamente usati
+          dipendono dalle adesioni (4 posti ciascuno).
+        </p>
       </div>
 
       <Button type="submit" disabled={isPending} className="self-start">

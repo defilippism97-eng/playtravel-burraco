@@ -4,7 +4,7 @@ export const playerSchema = z.object({
   firstName: z.string().trim().min(1, "Inserisci il nome."),
   lastName: z.string().trim().min(1, "Inserisci il cognome."),
   phone: z.string().trim().min(6, "Inserisci un numero di cellulare valido."),
-  level: z.enum(["AMATORE", "INTERMEDIO", "PROFESSIONISTA"], {
+  level: z.enum(["BASE", "MEDIO", "AVANZATO"], {
     error: "Seleziona un livello di gioco.",
   }),
   consentDeclared: z.literal("on", {

@@ -30,7 +30,7 @@ export default async function TorneiPage({
   searchParams: Promise<{ sede?: string; fascia?: string }>;
 }) {
   const { sede, fascia } = await searchParams;
-  const venue = sede as TournamentVenue | undefined;
+  const venueArea = sede as TournamentVenue | undefined;
   const timeSlot = fascia as TimeSlot | undefined;
 
   const now = new Date();
@@ -39,27 +39,29 @@ export default async function TorneiPage({
       where: {
         status: "PUBLISHED",
         dateTime: { gte: now },
-        ...(venue ? { venue } : {}),
+        ...(venueArea ? { venue: { area: venueArea } } : {}),
         ...(timeSlot ? { timeSlot } : {}),
       },
       orderBy: { dateTime: "asc" },
       include: {
         posterMedia: true,
-        pairs: { where: { tableId: { not: null } } },
+        venue: true,
+        pairs: true,
       },
     }),
     prisma.tournament.findMany({
       where: {
         status: "PUBLISHED",
         dateTime: { lt: now },
-        ...(venue ? { venue } : {}),
+        ...(venueArea ? { venue: { area: venueArea } } : {}),
         ...(timeSlot ? { timeSlot } : {}),
       },
       orderBy: { dateTime: "desc" },
       take: 12,
       include: {
         posterMedia: true,
-        pairs: { where: { tableId: { not: null } } },
+        venue: true,
+        pairs: true,
       },
     }),
   ]);
@@ -95,13 +97,11 @@ type TournamentCardData = {
   id: string;
   title: string;
   dateTime: Date;
-  venue: TournamentVenue;
+  venue: { area: TournamentVenue };
   timeSlot: TimeSlot;
-  locationName: string;
   registrationOpen: boolean;
   status: string;
   tableCount: number;
-  seatsPerTable: number;
   posterMedia: { url: string; focalX: number; focalY: number } | null;
   pairs: unknown[];
 };
@@ -129,8 +129,7 @@ function TournamentGrid({
             registrationOpen: t.registrationOpen,
             status: t.status,
             tableCount: t.tableCount,
-            seatsPerTable: t.seatsPerTable,
-            occupiedPairSlots: t.pairs.length,
+            occupiedPairs: t.pairs.length,
           });
           return (
             <Link
@@ -166,7 +165,7 @@ function TournamentGrid({
                 </p>
                 <div className="mt-1 flex flex-wrap gap-1">
                   <Badge variant="outline" className="text-[10px]">
-                    {venueLabel[t.venue]}
+                    {venueLabel[t.venue.area]}
                   </Badge>
                   <Badge variant="outline" className="text-[10px]">
                     {timeSlotLabel[t.timeSlot]}

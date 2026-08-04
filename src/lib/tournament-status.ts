@@ -10,15 +10,13 @@ export function computeTournamentBadge(tournament: {
   registrationOpen: boolean;
   status: string;
   tableCount: number;
-  seatsPerTable: number;
-  occupiedPairSlots: number;
+  occupiedPairs: number;
 }): TournamentBadgeState {
   if (!tournament.registrationOpen || tournament.status === "CLOSED") {
     return "chiuse";
   }
-  const totalPairSlots =
-    tournament.tableCount * Math.floor(tournament.seatsPerTable / 2);
-  if (tournament.occupiedPairSlots >= totalPairSlots) {
+  const maxPairs = tournament.tableCount * 2; // 4 posti per tavolo, sempre
+  if (tournament.occupiedPairs >= maxPairs) {
     return "sold-out";
   }
   return "aperte";

@@ -19,10 +19,13 @@ export default async function AdminTorneoPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const tournament = await prisma.tournament.findUnique({
-    where: { id },
-    include: { posterMedia: true },
-  });
+  const [tournament, venues] = await Promise.all([
+    prisma.tournament.findUnique({
+      where: { id },
+      include: { posterMedia: true },
+    }),
+    prisma.venue.findMany({ orderBy: { name: "asc" } }),
+  ]);
   if (!tournament) notFound();
 
   return (
@@ -71,11 +74,10 @@ export default async function AdminTorneoPage({
             defaultValues={{
               title: tournament.title,
               dateTime: toLocalDateTimeInput(tournament.dateTime),
-              venue: tournament.venue,
+              venueId: tournament.venueId,
               timeSlot: tournament.timeSlot,
-              locationName: tournament.locationName,
-              address: tournament.address,
               format: tournament.format,
+              teamFormat: tournament.teamFormat,
               schedule: tournament.schedule ?? "",
               infoText: tournament.infoText ?? "",
               feeTournament:
@@ -86,10 +88,11 @@ export default async function AdminTorneoPage({
                 tournament.feeBuffetCents != null
                   ? (tournament.feeBuffetCents / 100).toFixed(2)
                   : "",
+              buffetMode: tournament.buffetMode,
               tableCount: tournament.tableCount,
-              seatsPerTable: tournament.seatsPerTable,
             }}
             tournamentId={tournament.id}
+            venues={venues}
             submitLabel="Salva modifiche"
           />
         </CardContent>

@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { levelOptions } from "@/lib/level";
 
 export function AddPlayerForm() {
   const [state, formAction, pending] = useActionState(createPlayer, undefined);
@@ -38,14 +39,16 @@ export function AddPlayerForm() {
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="level">Livello di gioco</Label>
-          <Select name="level" required defaultValue="AMATORE">
+          <Select name="level" required defaultValue="BASE">
             <SelectTrigger id="level" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="AMATORE">Amatore</SelectItem>
-              <SelectItem value="INTERMEDIO">Intermedio</SelectItem>
-              <SelectItem value="PROFESSIONISTA">Professionista</SelectItem>
+              {levelOptions.map(([value, label]) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>

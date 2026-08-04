@@ -16,6 +16,7 @@ import {
 } from "@/lib/tournament-status";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { FillBar } from "@/components/fill-bar";
 
 const badgeClass: Record<string, string> = {
   aperte: "bg-brand-green text-brand-cream hover:bg-brand-green",
@@ -36,8 +37,9 @@ export async function TournamentDetail({ id }: { id: string }) {
     prisma.tournament.findUnique({
       where: { id },
       include: {
-        pairs: { where: { tableId: { not: null } } },
+        pairs: true,
         posterMedia: true,
+        venue: true,
       },
     }),
     auth(),
@@ -47,15 +49,13 @@ export async function TournamentDetail({ id }: { id: string }) {
   const isAdmin = session?.user?.role === "ADMIN";
   if (tournament.status !== "PUBLISHED" && !isAdmin) notFound();
 
-  const totalPairSlots =
-    tournament.tableCount * Math.floor(tournament.seatsPerTable / 2);
-  const occupiedPairSlots = tournament.pairs.length;
+  const maxPairs = tournament.tableCount * 2;
+  const occupiedPairs = tournament.pairs.length;
   const badge = computeTournamentBadge({
     registrationOpen: tournament.registrationOpen,
     status: tournament.status,
     tableCount: tournament.tableCount,
-    seatsPerTable: tournament.seatsPerTable,
-    occupiedPairSlots,
+    occupiedPairs,
   });
 
   const feeTournament = formatEuro(tournament.feeTournamentCents);
@@ -97,9 +97,9 @@ export async function TournamentDetail({ id }: { id: string }) {
             {formatTournamentDateTime(tournament.dateTime)}
           </p>
           <p className="font-medium">
-            {tournament.locationName} · {venueLabel[tournament.venue]}
+            {tournament.venue.name} · {venueLabel[tournament.venue.area]}
           </p>
-          <p className="text-sm text-muted-foreground">{tournament.address}</p>
+          <p className="text-sm text-muted-foreground">{tournament.venue.address}</p>
 
           {(feeTournament || feeBuffet) && (
             <div className="mt-1 flex flex-wrap gap-2 text-sm">
@@ -111,6 +111,8 @@ export async function TournamentDetail({ id }: { id: string }) {
               {feeBuffet && (
                 <span className="rounded-md bg-muted px-2 py-1">
                   Quota buffet: <strong>{feeBuffet}</strong>
+                  {tournament.buffetMode === "OBBLIGATORIO" && " (compresa per tutti)"}
+                  {tournament.buffetMode === "OPZIONALE" && " (facoltativa, scegli in iscrizione)"}
                 </span>
               )}
             </div>
@@ -131,7 +133,14 @@ export async function TournamentDetail({ id }: { id: string }) {
             )}
             <Button asChild size="sm" variant="outline">
               <a
-                href={googleCalendarUrl(tournament)}
+                href={googleCalendarUrl({
+                  title: tournament.title,
+                  dateTime: tournament.dateTime,
+                  locationName: tournament.venue.name,
+                  address: tournament.venue.address,
+                  format: tournament.format,
+                  infoText: tournament.infoText,
+                })}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -140,7 +149,7 @@ export async function TournamentDetail({ id }: { id: string }) {
             </Button>
             <Button asChild size="sm" variant="outline">
               <a
-                href={googleMapsSearchUrl(tournament.address)}
+                href={googleMapsSearchUrl(tournament.venue.address)}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -149,7 +158,7 @@ export async function TournamentDetail({ id }: { id: string }) {
             </Button>
           </div>
 
-          <div className="mt-2">
+          <div className="mt-2 flex flex-col gap-2">
             <Button asChild disabled={badge !== "aperte"}>
               <Link
                 href={
@@ -163,12 +172,7 @@ export async function TournamentDetail({ id }: { id: string }) {
                 {badge === "aperte" ? "Iscriviti al torneo" : "Iscrizioni non disponibili"}
               </Link>
             </Button>
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-              <span
-                className={`inline-block size-1.5 rounded-full ${occupiedPairSlots < totalPairSlots ? "bg-brand-green" : "bg-brand-red"}`}
-              />
-              {occupiedPairSlots} / {totalPairSlots} coppie iscritte
-            </p>
+            <FillBar current={occupiedPairs} max={maxPairs} label="Coppie iscritte" />
           </div>
         </div>
       </div>
@@ -197,7 +201,7 @@ export async function TournamentDetail({ id }: { id: string }) {
         <div className="overflow-hidden rounded-lg border">
           <iframe
             title="Mappa location torneo"
-            src={googleMapsEmbedSrc(tournament.address)}
+            src={googleMapsEmbedSrc(tournament.venue.address)}
             className="h-64 w-full"
             loading="lazy"
           />

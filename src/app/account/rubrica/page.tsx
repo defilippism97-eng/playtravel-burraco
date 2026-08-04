@@ -9,12 +9,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AddPlayerForm } from "./add-player-form";
-
-const levelLabel: Record<string, string> = {
-  AMATORE: "Amatore",
-  INTERMEDIO: "Intermedio",
-  PROFESSIONISTA: "Professionista",
-};
+import { levelLabel } from "@/lib/level";
 
 export const metadata = { title: "La mia rubrica" };
 

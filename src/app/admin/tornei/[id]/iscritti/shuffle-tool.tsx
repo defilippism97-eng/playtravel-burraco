@@ -13,12 +13,7 @@ import {
 } from "@/components/ui/card";
 import { previewShuffle, confirmShuffle } from "./actions";
 import type { ShuffleProposal } from "@/lib/shuffle";
-
-const levelLabel: Record<string, string> = {
-  AMATORE: "Amatore",
-  INTERMEDIO: "Intermedio",
-  PROFESSIONISTA: "Professionista",
-};
+import { levelLabel } from "@/lib/level";
 
 export function ShuffleTool({ tournamentId }: { tournamentId: string }) {
   const [proposal, setProposal] = useState<ShuffleProposal | null>(null);

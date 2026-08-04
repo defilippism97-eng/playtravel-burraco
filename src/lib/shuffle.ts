@@ -2,10 +2,12 @@ import { prisma } from "@/lib/prisma";
 import type { Level } from "@/generated/prisma/enums";
 
 const LEVEL_SCORE: Record<Level, number> = {
-  AMATORE: 1,
-  INTERMEDIO: 2,
-  PROFESSIONISTA: 3,
+  BASE: 1,
+  MEDIO: 2,
+  AVANZATO: 3,
 };
+
+const PAIRS_PER_TABLE = 2; // 4 posti per tavolo, sempre
 
 type MovablePlayer = {
   registrationId: string;
@@ -59,10 +61,10 @@ export async function buildShuffleProposal(
   const movable = pairs.filter((p) => !locked.includes(p));
 
   const lockedSummary = locked
-    .filter((p) => p.tableId !== null && p.slot !== null)
+    .filter((p) => p.tableId !== null && p.tableSlot !== null)
     .map((p) => ({
       tableNumber: p.table!.number,
-      slot: p.slot!,
+      slot: p.tableSlot!,
       players: p.registrations.map((r) => ({
         name: `${r.player.firstName} ${r.player.lastName}`,
         level: r.declaredLevel,
@@ -94,15 +96,14 @@ export async function buildShuffleProposal(
   }
   const unplaced: MovablePlayer[] = lo === hi ? [movablePlayers[lo]] : [];
 
-  const pairsPerTable = Math.floor(tournament.seatsPerTable / 2);
   const lockedSlotKeys = new Set(
     locked
-      .filter((p) => p.tableId !== null && p.slot !== null)
-      .map((p) => `${p.tableId}:${p.slot}`),
+      .filter((p) => p.tableId !== null && p.tableSlot !== null)
+      .map((p) => `${p.tableId}:${p.tableSlot}`),
   );
   const freeSlots: { tableId: string; tableNumber: number; slot: number }[] = [];
   for (const table of tournament.tables) {
-    for (let slot = 1; slot <= pairsPerTable; slot++) {
+    for (let slot = 1; slot <= PAIRS_PER_TABLE; slot++) {
       if (!lockedSlotKeys.has(`${table.id}:${slot}`)) {
         freeSlots.push({ tableId: table.id, tableNumber: table.number, slot });
       }
@@ -169,7 +170,10 @@ export async function buildShuffleProposal(
 }
 
 // Applica una proposta (generata da buildShuffleProposal e confermata
-// dall'admin) dentro un'unica transazione.
+// dall'admin) dentro un'unica transazione. Le coppie coinvolte vengono
+// smontate e ricreate: i capacitySlot liberati dalle vecchie coppie sono
+// riutilizzati dalle nuove (il conteggio non può mai aumentare, un
+// ri-accoppiamento produce al più lo stesso numero di coppie di partenza).
 export async function applyShuffleProposal(
   tournamentId: string,
   groups: { tableId: string; slot: number; registrationIds: string[] }[],
@@ -186,17 +190,33 @@ export async function applyShuffleProposal(
       );
     }
     const movablePairIds = [...new Set(regs.map((r) => r.pairId))];
+    const movablePairs = await tx.pair.findMany({
+      where: { id: { in: movablePairIds } },
+      select: { capacitySlot: true },
+    });
+    const freeSlots = movablePairs.map((p) => p.capacitySlot);
 
-    // libera gli slot delle coppie che stiamo per smontare, cosi le nuove
-    // coppie possono occupare eventualmente le stesse coordinate
+    // libera i tavoli assegnati alle coppie che stiamo per smontare, così
+    // le nuove coppie possono occupare eventualmente le stesse posizioni
     await tx.pair.updateMany({
       where: { id: { in: movablePairIds } },
-      data: { tableId: null, slot: null },
+      data: { tableId: null, tableSlot: null },
     });
 
     for (const group of groups) {
+      const capacitySlot = freeSlots.pop();
+      if (capacitySlot === undefined) {
+        throw new Error(
+          "Errore interno: slot di capienza insufficienti per lo shuffle.",
+        );
+      }
       const newPair = await tx.pair.create({
-        data: { tournamentId, tableId: group.tableId, slot: group.slot },
+        data: {
+          tournamentId,
+          capacitySlot,
+          tableId: group.tableId,
+          tableSlot: group.slot,
+        },
       });
       for (let i = 0; i < group.registrationIds.length; i++) {
         await tx.registration.update({

@@ -41,6 +41,16 @@ export default async function AdminDashboardPage() {
             </CardHeader>
           </Card>
         </Link>
+        <Link href="/admin/sedi">
+          <Card className="h-full transition-colors hover:bg-muted/50">
+            <CardHeader>
+              <CardTitle>Sedi</CardTitle>
+              <CardDescription>
+                Strutture riutilizzabili per i tornei (nome, indirizzo).
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        </Link>
         <Link href="/admin/vacanze">
           <Card className="h-full transition-colors hover:bg-muted/50">
             <CardHeader>

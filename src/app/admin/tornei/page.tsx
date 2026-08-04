@@ -20,6 +20,7 @@ const statusLabel: Record<string, string> = {
 export default async function AdminTorneiPage() {
   const tournaments = await prisma.tournament.findMany({
     orderBy: { dateTime: "desc" },
+    include: { venue: true },
   });
 
   return (
@@ -54,7 +55,7 @@ export default async function AdminTorneiPage() {
                     dateStyle: "medium",
                     timeStyle: "short",
                   }).format(t.dateTime)}{" "}
-                  · {t.locationName}
+                  · {t.venue.name}
                 </p>
               </div>
               <Badge

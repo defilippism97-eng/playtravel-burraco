@@ -10,6 +10,8 @@ import {
   applyShuffleProposal,
   type ShuffleProposal,
 } from "@/lib/shuffle";
+import { assignPairToTable, unassignPairFromTable } from "@/lib/table-assignment";
+import { adminMergePairs } from "@/lib/booking";
 import { ReminderEmail } from "@emails/reminder-email";
 
 export async function previewShuffle(tournamentId: string): Promise<ShuffleProposal> {
@@ -33,6 +35,7 @@ export async function sendReminder(tournamentId: string) {
 
   const tournament = await prisma.tournament.findUniqueOrThrow({
     where: { id: tournamentId },
+    include: { venue: true },
   });
 
   const registrations = await prisma.registration.findMany({
@@ -49,8 +52,8 @@ export async function sendReminder(tournamentId: string) {
       react: ReminderEmail({
         title: tournament.title,
         dateTimeFormatted: formatTournamentDateTime(tournament.dateTime),
-        location: tournament.locationName,
-        address: tournament.address,
+        location: tournament.venue.name,
+        address: tournament.venue.address,
         format: tournament.format,
         infoText: tournament.infoText,
       }),
@@ -67,4 +70,39 @@ export async function sendReminder(tournamentId: string) {
 
   revalidatePath(`/admin/tornei/${tournamentId}/iscritti`);
   return { sent: successCount, total: emails.length };
+}
+
+// --- Assegnazione tavoli e bacheca singoli (vista admin) ---
+
+export async function assignPairToTableAction(
+  tournamentId: string,
+  pairId: string,
+  tableId: string,
+  tableSlot: number,
+) {
+  await requireAdmin();
+  await assignPairToTable(pairId, tableId, tableSlot);
+  revalidatePath(`/admin/tornei/${tournamentId}/iscritti`);
+}
+
+export async function unassignPairFromTableAction(tournamentId: string, pairId: string) {
+  await requireAdmin();
+  await unassignPairFromTable(pairId);
+  revalidatePath(`/admin/tornei/${tournamentId}/iscritti`);
+}
+
+export async function adminMergePairsAction(
+  tournamentId: string,
+  fromPairId: string,
+  toPairId: string,
+) {
+  await requireAdmin();
+  await adminMergePairs(fromPairId, toPairId);
+  revalidatePath(`/admin/tornei/${tournamentId}/iscritti`);
+}
+
+export async function adminCancelPairAction(tournamentId: string, pairId: string) {
+  await requireAdmin();
+  await prisma.pair.delete({ where: { id: pairId } });
+  revalidatePath(`/admin/tornei/${tournamentId}/iscritti`);
 }

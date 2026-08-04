@@ -4,11 +4,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { prisma } from "@/lib/prisma";
 import { TournamentForm } from "../tournament-form";
 
 export const metadata = { title: "Nuovo torneo" };
 
-export default function NuovoTorneoPage() {
+export default async function NuovoTorneoPage() {
+  const venues = await prisma.venue.findMany({ orderBy: { name: "asc" } });
+
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
       <Card>
@@ -16,7 +19,7 @@ export default function NuovoTorneoPage() {
           <CardTitle>Nuovo torneo</CardTitle>
         </CardHeader>
         <CardContent>
-          <TournamentForm submitLabel="Crea torneo" />
+          <TournamentForm submitLabel="Crea torneo" venues={venues} />
         </CardContent>
       </Card>
     </div>
