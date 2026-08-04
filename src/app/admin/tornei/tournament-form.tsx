@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/select";
 import { venueOptions, timeSlotOptions } from "@/lib/tournament-venue";
 import type { TournamentVenue, TimeSlot } from "@/generated/prisma/enums";
+import { createTournament, updateTournament } from "./actions";
 
 type TournamentFormValues = {
   title: string;
@@ -35,11 +36,11 @@ type TournamentFormValues = {
 
 export function TournamentForm({
   defaultValues,
-  action,
+  tournamentId,
   submitLabel,
 }: {
   defaultValues?: Partial<TournamentFormValues>;
-  action: (formData: FormData) => Promise<void>;
+  tournamentId?: string;
   submitLabel: string;
 }) {
   const router = useRouter();
@@ -51,7 +52,11 @@ export function TournamentForm({
       action={(formData) =>
         startTransition(async () => {
           try {
-            await action(formData);
+            if (tournamentId) {
+              await updateTournament(tournamentId, formData);
+            } else {
+              await createTournament(formData);
+            }
             toast.success("Torneo salvato.");
             router.refresh();
           } catch (error) {

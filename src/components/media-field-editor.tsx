@@ -6,14 +6,24 @@ import { Button } from "@/components/ui/button";
 import { FocalPointPicker } from "@/components/focal-point-picker";
 import { updateMediaFocalPoint } from "@/app/admin/media-actions";
 
+type UploadAction =
+  | ((formData: FormData) => Promise<void>)
+  | ((ownerId: string, formData: FormData) => Promise<void>);
+
 export function MediaFieldEditor({
   label,
   media,
   uploadAction,
+  ownerId,
 }: {
   label: string;
   media: { id: string; url: string; focalX: number; focalY: number } | null;
-  uploadAction: (formData: FormData) => Promise<void>;
+  uploadAction: UploadAction;
+  // Se l'azione richiede un id (es. il viaggio a cui appartiene la
+  // locandina), passalo qui: il binding avviene qui, lato client, mai nel
+  // Server Component chiamante — vedi nota su closure/encryption delle
+  // server action in Next.js.
+  ownerId?: string;
 }) {
   const [isPending, startTransition] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
@@ -39,7 +49,14 @@ export function MediaFieldEditor({
         action={(formData) =>
           startTransition(async () => {
             try {
-              await uploadAction(formData);
+              if (ownerId) {
+                await (uploadAction as (id: string, fd: FormData) => Promise<void>)(
+                  ownerId,
+                  formData,
+                );
+              } else {
+                await (uploadAction as (fd: FormData) => Promise<void>)(formData);
+              }
               toast.success("Immagine caricata.");
               formRef.current?.reset();
             } catch (error) {

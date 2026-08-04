@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/select";
 import { tripTypeOptions } from "@/lib/trip-type";
 import type { TripType } from "@/generated/prisma/enums";
+import { createTrip, updateTrip } from "./actions";
 
 type TripFormValues = {
   title: string;
@@ -31,11 +32,11 @@ type TripFormValues = {
 
 export function TripForm({
   defaultValues,
-  action,
+  tripId,
   submitLabel,
 }: {
   defaultValues?: Partial<TripFormValues>;
-  action: (formData: FormData) => Promise<void>;
+  tripId?: string;
   submitLabel: string;
 }) {
   const router = useRouter();
@@ -47,7 +48,11 @@ export function TripForm({
       action={(formData) =>
         startTransition(async () => {
           try {
-            await action(formData);
+            if (tripId) {
+              await updateTrip(tripId, formData);
+            } else {
+              await createTrip(formData);
+            }
             toast.success("Viaggio salvato.");
             router.refresh();
           } catch (error) {

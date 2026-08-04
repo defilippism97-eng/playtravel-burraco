@@ -5,7 +5,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { TripForm } from "../trip-form";
-import { createTrip } from "../actions";
 
 export const metadata = { title: "Nuovo viaggio" };
 
@@ -17,7 +16,7 @@ export default function NuovoVacanzaPage() {
           <CardTitle>Nuovo viaggio</CardTitle>
         </CardHeader>
         <CardContent>
-          <TripForm action={createTrip} submitLabel="Crea viaggio" />
+          <TripForm submitLabel="Crea viaggio" />
         </CardContent>
       </Card>
     </div>

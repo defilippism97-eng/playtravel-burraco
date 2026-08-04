@@ -12,16 +12,24 @@ type GalleryItemData = {
   media: { url: string; focalX: number; focalY: number };
 };
 
+type AddAction =
+  | ((formData: FormData) => Promise<void>)
+  | ((ownerId: string, formData: FormData) => Promise<void>);
+
 export function GalleryManager({
   items,
   addAction,
   removeAction,
   moveAction,
+  ownerId,
 }: {
   items: GalleryItemData[];
-  addAction: (formData: FormData) => Promise<void>;
+  addAction: AddAction;
   removeAction: (id: string) => Promise<void>;
   moveAction: (id: string, direction: "up" | "down") => Promise<void>;
+  // Vedi nota in MediaFieldEditor: il binding di un id a un'azione avviene
+  // sempre qui, lato client, mai nel Server Component chiamante.
+  ownerId?: string;
 }) {
   const [isPending, startTransition] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
@@ -109,7 +117,14 @@ export function GalleryManager({
         ref={formRef}
         action={(formData) =>
           run(async () => {
-            await addAction(formData);
+            if (ownerId) {
+              await (addAction as (id: string, fd: FormData) => Promise<void>)(
+                ownerId,
+                formData,
+              );
+            } else {
+              await (addAction as (fd: FormData) => Promise<void>)(formData);
+            }
             formRef.current?.reset();
           })
         }

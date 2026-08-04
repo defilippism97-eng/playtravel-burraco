@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { TournamentForm } from "../tournament-form";
-import { updateTournament } from "../actions";
 import { PosterUpload } from "./poster-upload";
 import { StatusActions } from "./status-actions";
 
@@ -90,7 +89,7 @@ export default async function AdminTorneoPage({
               tableCount: tournament.tableCount,
               seatsPerTable: tournament.seatsPerTable,
             }}
-            action={updateTournament.bind(null, tournament.id)}
+            tournamentId={tournament.id}
             submitLabel="Salva modifiche"
           />
         </CardContent>

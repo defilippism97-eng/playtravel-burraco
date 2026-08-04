@@ -5,7 +5,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { TournamentForm } from "../tournament-form";
-import { createTournament } from "../actions";
 
 export const metadata = { title: "Nuovo torneo" };
 
@@ -17,7 +16,7 @@ export default function NuovoTorneoPage() {
           <CardTitle>Nuovo torneo</CardTitle>
         </CardHeader>
         <CardContent>
-          <TournamentForm action={createTournament} submitLabel="Crea torneo" />
+          <TournamentForm submitLabel="Crea torneo" />
         </CardContent>
       </Card>
     </div>

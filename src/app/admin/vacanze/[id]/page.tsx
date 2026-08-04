@@ -13,7 +13,6 @@ import { MediaFieldEditor } from "@/components/media-field-editor";
 import { GalleryManager } from "@/components/gallery-manager";
 import { TripForm } from "../trip-form";
 import {
-  updateTrip,
   uploadTripPoster,
   addTripImages,
   removeTripImage,
@@ -69,7 +68,8 @@ export default async function AdminVacanzaPage({
           <MediaFieldEditor
             label="Locandina"
             media={trip.posterMedia}
-            uploadAction={uploadTripPoster.bind(null, trip.id)}
+            uploadAction={uploadTripPoster}
+            ownerId={trip.id}
           />
         </CardContent>
       </Card>
@@ -91,7 +91,7 @@ export default async function AdminVacanzaPage({
               includes: trip.includes.join("\n"),
               maxParticipants: trip.maxParticipants?.toString() ?? "",
             }}
-            action={updateTrip.bind(null, trip.id)}
+            tripId={trip.id}
             submitLabel="Salva modifiche"
           />
         </CardContent>
@@ -104,7 +104,8 @@ export default async function AdminVacanzaPage({
         <CardContent>
           <GalleryManager
             items={trip.gallery.map((g) => ({ id: g.id, media: g.media }))}
-            addAction={addTripImages.bind(null, trip.id)}
+            addAction={addTripImages}
+            ownerId={trip.id}
             removeAction={removeTripImage}
             moveAction={moveTripImage}
           />
