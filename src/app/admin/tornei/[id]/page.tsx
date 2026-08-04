@@ -19,14 +19,24 @@ export default async function AdminTorneoPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [tournament, venues] = await Promise.all([
+  const [tournament, directoryVenues] = await Promise.all([
     prisma.tournament.findUnique({
       where: { id },
-      include: { posterMedia: true },
+      include: { posterMedia: true, venue: true },
     }),
-    prisma.venue.findMany({ orderBy: { name: "asc" } }),
+    prisma.venue.findMany({
+      where: { savedToDirectory: true, archivedAt: null },
+      orderBy: { name: "asc" },
+    }),
   ]);
   if (!tournament) notFound();
+
+  // La sede attuale del torneo deve comparire nel picker anche se nel
+  // frattempo è stata archiviata o non era salvata in rubrica (indirizzo
+  // ad-hoc), altrimenti il form la mostrerebbe come non selezionata.
+  const venues = directoryVenues.some((v) => v.id === tournament.venueId)
+    ? directoryVenues
+    : [tournament.venue, ...directoryVenues];
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-8">
