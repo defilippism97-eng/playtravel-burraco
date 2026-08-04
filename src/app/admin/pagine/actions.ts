@@ -12,6 +12,7 @@ import {
   chiSiamoContentSchema,
   defaultChiSiamoContent,
   contattiContentSchema,
+  uniscitiContentSchema,
 } from "@/lib/validation/page-content";
 
 async function upsertPageContent(slug: PageSlug, data: Prisma.InputJsonValue) {
@@ -200,4 +201,25 @@ export async function saveContattiContent(formData: FormData) {
   await upsertPageContent("CONTATTI", parsed.data);
   revalidatePath("/contatti");
   revalidatePath("/admin/pagine/contatti");
+}
+
+// --- Unisciti a noi ---
+
+export async function saveUniscitiContent(formData: FormData) {
+  await requireAdmin();
+  const parsed = uniscitiContentSchema.safeParse({
+    title: formData.get("title"),
+    intro: formData.get("intro"),
+    benefits: formData.get("benefits"),
+    feeAnnual: formData.get("feeAnnual"),
+    iban: formData.get("iban"),
+    beneficiario: formData.get("beneficiario"),
+    causaleNote: formData.get("causaleNote"),
+  });
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? "Dati non validi.");
+  }
+  await upsertPageContent("UNISCITI_A_NOI", parsed.data);
+  revalidatePath("/unisciti-a-noi");
+  revalidatePath("/admin/pagine/unisciti-a-noi");
 }

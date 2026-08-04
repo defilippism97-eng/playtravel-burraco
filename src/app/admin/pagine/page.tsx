@@ -24,6 +24,11 @@ const pages = [
     title: "Contatti & Social",
     description: "Testo di presentazione e link ai canali social.",
   },
+  {
+    href: "/admin/pagine/unisciti-a-noi",
+    title: "Unisciti a noi",
+    description: "Vantaggi socio, quota associativa e dati per il bonifico.",
+  },
 ];
 
 export default function AdminPaginePage() {

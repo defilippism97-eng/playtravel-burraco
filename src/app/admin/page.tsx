@@ -57,7 +57,18 @@ export default async function AdminDashboardPage() {
             <CardHeader>
               <CardTitle>Pagine del sito</CardTitle>
               <CardDescription>
-                Testi e immagini di Home, Chi siamo e Contatti.
+                Testi e immagini di Home, Chi siamo, Contatti e Unisciti a
+                noi.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        </Link>
+        <Link href="/admin/tesseramento">
+          <Card className="h-full transition-colors hover:bg-muted/50">
+            <CardHeader>
+              <CardTitle>Tesseramento</CardTitle>
+              <CardDescription>
+                Domande di ammissione a socio ricevute dal sito.
               </CardDescription>
             </CardHeader>
           </Card>

@@ -1,20 +1,61 @@
+import { Star } from "lucide-react";
+import { getPageContent } from "@/lib/page-content";
+import {
+  uniscitiContentSchema,
+  defaultUniscitiContent,
+} from "@/lib/validation/page-content";
+import { MembershipForm } from "./membership-form";
+
 export const metadata = {
   title: "Unisciti a noi",
 };
 
-export default function UniscitiANoiPage() {
+export default async function UniscitiANoiPage() {
+  const content = await getPageContent(
+    "UNISCITI_A_NOI",
+    uniscitiContentSchema,
+    defaultUniscitiContent,
+  );
+  const benefits = content.benefits
+    .split("\n")
+    .map((b) => b.trim())
+    .filter(Boolean);
+
   return (
-    <div className="mx-auto flex min-h-[50vh] w-full max-w-3xl flex-col items-center justify-center gap-3 px-4 py-20 text-center">
-      <p className="font-[family-name:var(--font-display)] text-xs font-semibold uppercase tracking-[0.2em] text-brand-gold">
-        In arrivo
-      </p>
-      <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold">
-        Diventa socio
-      </h1>
-      <p className="max-w-md text-muted-foreground">
-        Il modulo di tesseramento ABI Opes online è in preparazione. Per ora
-        contattaci direttamente per iscriverti.
-      </p>
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-10">
+      <div className="flex flex-col gap-2">
+        <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold">
+          {content.title}
+        </h1>
+        {content.intro && (
+          <p className="text-muted-foreground">{content.intro}</p>
+        )}
+        {content.feeAnnual && (
+          <p className="text-sm font-medium">
+            Quota associativa: {content.feeAnnual}
+          </p>
+        )}
+      </div>
+
+      {benefits.length > 0 && (
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {benefits.map((b) => (
+            <li key={b} className="flex items-center gap-2 rounded-md border p-3 text-sm">
+              <Star className="size-4 shrink-0 text-brand-gold" />
+              {b}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div>
+        <h2 className="mb-4 text-lg font-medium">Modulo di tesseramento</h2>
+        <MembershipForm
+          iban={content.iban}
+          beneficiario={content.beneficiario}
+          causaleNote={content.causaleNote}
+        />
+      </div>
     </div>
   );
 }

@@ -42,6 +42,27 @@ export const defaultChiSiamoContent: ChiSiamoContent = {
   presidenteMediaId: null,
 };
 
+export const uniscitiContentSchema = z.object({
+  title: z.string().trim().min(1),
+  intro: z.string().trim().default(""),
+  benefits: z.string().trim().default(""), // una voce per riga
+  feeAnnual: z.string().trim().default(""), // testo libero, es. "30€ / anno"
+  iban: z.string().trim().default(""),
+  beneficiario: z.string().trim().default(""),
+  causaleNote: z.string().trim().default(""),
+});
+export type UniscitiContent = z.infer<typeof uniscitiContentSchema>;
+export const defaultUniscitiContent: UniscitiContent = {
+  title: "Unisciti a noi",
+  intro:
+    "Diventa socio dell'associazione: priorità su tornei e viaggi, sconti e tanta compagnia.",
+  benefits: "",
+  feeAnnual: "",
+  iban: "",
+  beneficiario: "",
+  causaleNote: "",
+};
+
 export const contattiContentSchema = z.object({
   title: z.string().trim().min(1),
   body: z.string().trim().default(""),

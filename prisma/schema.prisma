@@ -73,6 +73,12 @@ enum TripBookingStatus {
   CANCELLED
 }
 
+enum MembershipApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 // --- Contenuti gestiti da admin (immagini e testi editoriali) ---
 
 model Media {
@@ -133,12 +139,13 @@ model User {
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
 
-  accounts      Account[]
-  sessions      Session[]
-  players       Player[]       @relation("PlayerCreatedBy")
-  registrations Registration[] @relation("RegisteredBy")
-  tripBookings  TripBooking[]
-  emailLogs     EmailLog[]
+  accounts               Account[]
+  sessions               Session[]
+  players                Player[]                @relation("PlayerCreatedBy")
+  registrations          Registration[]          @relation("RegisteredBy")
+  tripBookings           TripBooking[]
+  emailLogs              EmailLog[]
+  membershipApplications MembershipApplication[]
 }
 
 model Account {
@@ -328,6 +335,31 @@ model TripBooking {
   bookedBy User @relation(fields: [bookedByUserId], references: [id])
 
   @@index([tripId])
+}
+
+// --- Tesseramento ABI Opes ---
+// Form pubblico (non richiede login): chi compila la domanda spesso non ha
+// ancora un account sul sito, è proprio l'atto che li fa diventare soci.
+
+model MembershipApplication {
+  id                String                      @id @default(cuid())
+  userId            String? // collegata all'account se l'utente era loggato
+  firstName         String
+  lastName          String
+  birthPlace        String
+  birthDate         DateTime
+  residenceCity     String
+  residenceAddress  String
+  postalCode        String
+  phone             String
+  email             String
+  fiscalCode        String
+  statuteAcceptedAt DateTime
+  privacyAcceptedAt DateTime
+  status            MembershipApplicationStatus @default(PENDING)
+  createdAt         DateTime                    @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 }
 
 // --- Log invii email (audit, evita doppi invii) ---
