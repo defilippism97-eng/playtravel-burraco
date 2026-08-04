@@ -2,98 +2,97 @@ import Link from "next/link";
 import Image from "next/image";
 import { prisma } from "@/lib/prisma";
 import { formatTournamentDateTime } from "@/lib/datetime";
-import { Badge } from "@/components/ui/badge";
 import { HomeHero } from "@/components/home-hero";
+import { Badge } from "@/components/ui/badge";
 
 export default async function Home() {
-  const now = new Date();
-  const [upcoming, past] = await Promise.all([
-    prisma.tournament.findMany({
-      where: { status: "PUBLISHED", dateTime: { gte: now } },
-      orderBy: { dateTime: "asc" },
-    }),
-    prisma.tournament.findMany({
-      where: { status: "PUBLISHED", dateTime: { lt: now } },
-      orderBy: { dateTime: "desc" },
-      take: 12,
-    }),
-  ]);
+  const [nextTournament] = await prisma.tournament.findMany({
+    where: { status: "PUBLISHED", dateTime: { gte: new Date() } },
+    orderBy: { dateTime: "asc" },
+    take: 1,
+  });
 
   return (
     <div className="flex flex-col">
       <HomeHero />
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-10">
-        <TournamentGrid
-          title="Prossimi tornei"
-          tournaments={upcoming}
-          emptyLabel="Nessun torneo in programma al momento."
-        />
 
-        {past.length > 0 && (
-          <TournamentGrid title="Tornei passati" tournaments={past} muted />
-        )}
-      </div>
+      <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-14">
+        <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold">
+          Prossimi eventi in evidenza
+        </h2>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <FeaturedTile
+            href={nextTournament ? `/tornei/${nextTournament.id}` : "/tornei"}
+            eyebrow="Torneo"
+            title={nextTournament?.title ?? "Nessun torneo in programma"}
+            subtitle={
+              nextTournament
+                ? formatTournamentDateTime(nextTournament.dateTime)
+                : "Torna presto per il prossimo appuntamento."
+            }
+            location={nextTournament?.location}
+            imageUrl={nextTournament?.posterImageUrl ?? null}
+          />
+          <FeaturedTile
+            href="/vacanze"
+            eyebrow="Vacanza"
+            title="Il prossimo viaggio è in arrivo"
+            subtitle="Presto il catalogo delle nostre vacanze con burraco."
+            imageUrl={null}
+          />
+        </div>
+      </section>
     </div>
   );
 }
 
-function TournamentGrid({
+function FeaturedTile({
+  href,
+  eyebrow,
   title,
-  tournaments,
-  emptyLabel,
-  muted,
+  subtitle,
+  location,
+  imageUrl,
 }: {
+  href: string;
+  eyebrow: string;
   title: string;
-  tournaments: {
-    id: string;
-    title: string;
-    dateTime: Date;
-    location: string;
-    posterImageUrl: string | null;
-  }[];
-  emptyLabel?: string;
-  muted?: boolean;
+  subtitle: string;
+  location?: string;
+  imageUrl: string | null;
 }) {
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="text-lg font-medium">{title}</h2>
-      {tournaments.length === 0 && emptyLabel && (
-        <p className="text-sm text-muted-foreground">{emptyLabel}</p>
+    <Link
+      href={href}
+      className="group relative flex aspect-4/3 flex-col justify-end overflow-hidden rounded-2xl border border-border bg-brand-navy-deep"
+    >
+      {imageUrl && (
+        <Image
+          src={imageUrl}
+          alt={title}
+          fill
+          className="object-cover transition-transform duration-300 group-hover:scale-105"
+          sizes="(min-width: 640px) 50vw, 100vw"
+        />
       )}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-        {tournaments.map((t) => (
-          <Link
-            key={t.id}
-            href={`/tornei/${t.id}`}
-            className={`flex flex-col gap-2 rounded-lg border p-2 transition-colors hover:bg-muted/50 ${muted ? "opacity-70" : ""}`}
+      <div className="absolute inset-0 bg-gradient-to-t from-brand-navy-deep via-brand-navy-deep/40 to-transparent" />
+      <div className="relative flex flex-col gap-1 p-5">
+        <span className="w-fit rounded-full bg-brand-gold/90 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-brand-navy-deep">
+          {eyebrow}
+        </span>
+        <p className="font-[family-name:var(--font-display)] text-xl font-semibold text-brand-cream">
+          {title}
+        </p>
+        <p className="text-sm text-brand-cream/75">{subtitle}</p>
+        {location && (
+          <Badge
+            variant="outline"
+            className="mt-1 w-fit border-brand-cream/30 text-brand-cream/80"
           >
-            <div className="relative aspect-3/4 w-full overflow-hidden rounded-md bg-muted">
-              {t.posterImageUrl ? (
-                <Image
-                  src={t.posterImageUrl}
-                  alt={`Locandina ${t.title}`}
-                  fill
-                  className="object-cover"
-                  sizes="(min-width: 640px) 33vw, 50vw"
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center p-2 text-center text-xs text-muted-foreground">
-                  {t.title}
-                </div>
-              )}
-            </div>
-            <div>
-              <p className="line-clamp-2 text-sm font-medium">{t.title}</p>
-              <p className="text-xs text-muted-foreground">
-                {formatTournamentDateTime(t.dateTime)}
-              </p>
-              <Badge variant="outline" className="mt-1 text-[10px]">
-                {t.location}
-              </Badge>
-            </div>
-          </Link>
-        ))}
+            {location}
+          </Badge>
+        )}
       </div>
-    </section>
+    </Link>
   );
 }

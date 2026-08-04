@@ -41,11 +41,39 @@ export function MobileNav({
         </SheetHeader>
         <nav className="flex flex-col gap-1 px-4">
           <Link
-            href="/"
+            href="/tornei"
             className="rounded-md px-3 py-2 text-sm hover:bg-muted"
             onClick={() => setOpen(false)}
           >
             Tornei
+          </Link>
+          <Link
+            href="/vacanze"
+            className="rounded-md px-3 py-2 text-sm hover:bg-muted"
+            onClick={() => setOpen(false)}
+          >
+            Vacanze
+          </Link>
+          <Link
+            href="/chi-siamo"
+            className="rounded-md px-3 py-2 text-sm hover:bg-muted"
+            onClick={() => setOpen(false)}
+          >
+            Chi siamo
+          </Link>
+          <Link
+            href="/contatti"
+            className="rounded-md px-3 py-2 text-sm hover:bg-muted"
+            onClick={() => setOpen(false)}
+          >
+            Contatti
+          </Link>
+          <Link
+            href="/unisciti-a-noi"
+            className="rounded-md px-3 py-2 text-sm font-medium text-primary hover:bg-muted"
+            onClick={() => setOpen(false)}
+          >
+            Unisciti a noi
           </Link>
           {isAuthenticated && (
             <Link
