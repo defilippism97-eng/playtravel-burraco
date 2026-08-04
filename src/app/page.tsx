@@ -7,12 +7,18 @@ import { FocalImage } from "@/components/focal-image";
 import { venueLabel } from "@/lib/tournament-venue";
 import { getPageContent } from "@/lib/page-content";
 import { homeContentSchema, defaultHomeContent } from "@/lib/validation/page-content";
+import { formatDateRange } from "@/lib/datetime";
 
 export default async function Home() {
-  const [nextTournament, homeContent] = await Promise.all([
+  const [nextTournament, nextTrip, homeContent] = await Promise.all([
     prisma.tournament.findFirst({
       where: { status: "PUBLISHED", dateTime: { gte: new Date() } },
       orderBy: { dateTime: "asc" },
+      include: { posterMedia: true },
+    }),
+    prisma.trip.findFirst({
+      where: { status: "PUBLISHED", dateEnd: { gte: new Date() } },
+      orderBy: { dateStart: "asc" },
       include: { posterMedia: true },
     }),
     getPageContent("HOME", homeContentSchema, defaultHomeContent),
@@ -48,11 +54,16 @@ export default async function Home() {
             poster={nextTournament?.posterMedia ?? null}
           />
           <FeaturedTile
-            href="/vacanze"
+            href={nextTrip ? `/vacanze/${nextTrip.id}` : "/vacanze"}
             eyebrow="Vacanza"
-            title="Il prossimo viaggio è in arrivo"
-            subtitle="Presto il catalogo delle nostre vacanze con burraco."
-            poster={null}
+            title={nextTrip?.title ?? "Il prossimo viaggio è in arrivo"}
+            subtitle={
+              nextTrip
+                ? formatDateRange(nextTrip.dateStart, nextTrip.dateEnd)
+                : "Presto il catalogo delle nostre vacanze con burraco."
+            }
+            location={nextTrip?.location}
+            poster={nextTrip?.posterMedia ?? null}
           />
         </div>
       </section>

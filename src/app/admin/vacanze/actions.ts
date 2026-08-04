@@ -1,0 +1,173 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/require-admin";
+import { tripSchema } from "@/lib/validation/trip";
+import { createMediaFromUpload } from "@/lib/media";
+
+function parseTripForm(formData: FormData) {
+  const parsed = tripSchema.safeParse({
+    title: formData.get("title"),
+    subtitle: formData.get("subtitle"),
+    type: formData.get("type"),
+    dateStart: formData.get("dateStart"),
+    dateEnd: formData.get("dateEnd"),
+    location: formData.get("location"),
+    description: formData.get("description"),
+    includes: formData.get("includes"),
+    maxParticipants: formData.get("maxParticipants"),
+  });
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? "Dati non validi.");
+  }
+  return parsed.data;
+}
+
+export async function createTrip(formData: FormData) {
+  await requireAdmin();
+  const data = parseTripForm(formData);
+
+  const trip = await prisma.trip.create({
+    data: {
+      title: data.title,
+      subtitle: data.subtitle,
+      type: data.type,
+      dateStart: data.dateStart,
+      dateEnd: data.dateEnd,
+      location: data.location,
+      description: data.description,
+      includes: data.includes,
+      maxParticipants: data.maxParticipants,
+    },
+  });
+
+  revalidatePath("/admin/vacanze");
+  redirect(`/admin/vacanze/${trip.id}`);
+}
+
+export async function updateTrip(tripId: string, formData: FormData) {
+  await requireAdmin();
+  const data = parseTripForm(formData);
+
+  await prisma.trip.update({
+    where: { id: tripId },
+    data: {
+      title: data.title,
+      subtitle: data.subtitle,
+      type: data.type,
+      dateStart: data.dateStart,
+      dateEnd: data.dateEnd,
+      location: data.location,
+      description: data.description,
+      includes: data.includes,
+      maxParticipants: data.maxParticipants,
+    },
+  });
+
+  revalidatePath(`/admin/vacanze/${tripId}`);
+  revalidatePath("/admin/vacanze");
+  revalidatePath(`/vacanze/${tripId}`);
+  revalidatePath("/vacanze");
+}
+
+export async function setTripStatus(
+  tripId: string,
+  status: "DRAFT" | "PUBLISHED" | "CLOSED",
+) {
+  await requireAdmin();
+  await prisma.trip.update({ where: { id: tripId }, data: { status } });
+  revalidatePath(`/admin/vacanze/${tripId}`);
+  revalidatePath("/admin/vacanze");
+  revalidatePath("/");
+  revalidatePath("/vacanze");
+  revalidatePath(`/vacanze/${tripId}`);
+}
+
+export async function uploadTripPoster(tripId: string, formData: FormData) {
+  await requireAdmin();
+  const file = formData.get("poster");
+  if (!(file instanceof File) || file.size === 0) {
+    throw new Error("Nessuna immagine selezionata.");
+  }
+  const media = await createMediaFromUpload(file, `viaggi/${tripId}`);
+  await prisma.trip.update({
+    where: { id: tripId },
+    data: { posterMediaId: media.id },
+  });
+  revalidatePath(`/admin/vacanze/${tripId}`);
+  revalidatePath(`/vacanze/${tripId}`);
+  revalidatePath("/vacanze");
+  revalidatePath("/");
+}
+
+// --- Galleria foto viaggio ---
+
+export async function addTripImages(tripId: string, formData: FormData) {
+  await requireAdmin();
+  const files = formData
+    .getAll("files")
+    .filter((f): f is File => f instanceof File && f.size > 0);
+  if (files.length === 0) {
+    throw new Error("Nessuna immagine selezionata.");
+  }
+  const last = await prisma.galleryItem.findFirst({
+    where: { tripId },
+    orderBy: { order: "desc" },
+  });
+  let order = (last?.order ?? -1) + 1;
+  for (const file of files) {
+    const media = await createMediaFromUpload(file, `viaggi/${tripId}/galleria`);
+    await prisma.galleryItem.create({
+      data: { mediaId: media.id, tripId, order: order++ },
+    });
+  }
+  revalidatePath(`/admin/vacanze/${tripId}`);
+  revalidatePath(`/vacanze/${tripId}`);
+}
+
+export async function removeTripImage(id: string) {
+  await requireAdmin();
+  const item = await prisma.galleryItem.findUniqueOrThrow({ where: { id } });
+  await prisma.galleryItem.delete({ where: { id } });
+  if (item.tripId) {
+    revalidatePath(`/admin/vacanze/${item.tripId}`);
+    revalidatePath(`/vacanze/${item.tripId}`);
+  }
+}
+
+export async function moveTripImage(id: string, direction: "up" | "down") {
+  await requireAdmin();
+  const item = await prisma.galleryItem.findUniqueOrThrow({ where: { id } });
+  const neighbor = await prisma.galleryItem.findFirst({
+    where: {
+      tripId: item.tripId,
+      order: direction === "up" ? { lt: item.order } : { gt: item.order },
+    },
+    orderBy: { order: direction === "up" ? "desc" : "asc" },
+  });
+  if (!neighbor) return;
+  await prisma.$transaction([
+    prisma.galleryItem.update({ where: { id: item.id }, data: { order: neighbor.order } }),
+    prisma.galleryItem.update({ where: { id: neighbor.id }, data: { order: item.order } }),
+  ]);
+  if (item.tripId) {
+    revalidatePath(`/admin/vacanze/${item.tripId}`);
+    revalidatePath(`/vacanze/${item.tripId}`);
+  }
+}
+
+// --- Prenotazioni ---
+
+export async function setTripBookingStatus(
+  bookingId: string,
+  status: "PENDING" | "CONFIRMED" | "WAITLIST" | "CANCELLED",
+) {
+  await requireAdmin();
+  const booking = await prisma.tripBooking.update({
+    where: { id: bookingId },
+    data: { status },
+  });
+  revalidatePath(`/admin/vacanze/${booking.tripId}/prenotazioni`);
+}

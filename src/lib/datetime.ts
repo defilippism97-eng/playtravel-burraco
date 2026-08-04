@@ -66,3 +66,31 @@ export function formatTournamentDateTime(date: Date): string {
     timeStyle: "short",
   }).format(date);
 }
+
+// Converte una stringa "YYYY-MM-DD" (mezzanotte ora Europe/Rome) nell'istante
+// UTC corrispondente — usata per i campi data-soggiorno dei viaggi.
+export function fromLocalDateInput(value: string): Date {
+  return fromLocalDateTimeInput(`${value}T00:00`);
+}
+
+export function toLocalDateInput(date: Date): string {
+  return toLocalDateTimeInput(date).slice(0, 10);
+}
+
+export function formatDateRange(start: Date, end: Date): string {
+  const fmt = new Intl.DateTimeFormat("it-IT", {
+    timeZone: TOURNAMENT_TIME_ZONE,
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  const sameYear = start.getUTCFullYear() === end.getUTCFullYear();
+  const startFmt = sameYear
+    ? new Intl.DateTimeFormat("it-IT", {
+        timeZone: TOURNAMENT_TIME_ZONE,
+        day: "numeric",
+        month: "long",
+      }).format(start)
+    : fmt.format(start);
+  return `${startFmt} – ${fmt.format(end)}`;
+}

@@ -27,7 +27,8 @@ enum Level {
   PROFESSIONISTA
 }
 
-enum TournamentStatus {
+// Stato condiviso da tornei e viaggi (ciclo di vita dell'annuncio pubblico).
+enum ListingStatus {
   DRAFT
   PUBLISHED
   CLOSED
@@ -52,6 +53,26 @@ enum PageSlug {
   UNISCITI_A_NOI
 }
 
+enum TripType {
+  WEEKEND
+  SETTIMANA
+  FESTIVITA
+}
+
+enum RoomType {
+  SINGOLA
+  DOPPIA
+  MATRIMONIALE
+  FAMILY
+}
+
+enum TripBookingStatus {
+  PENDING
+  CONFIRMED
+  WAITLIST
+  CANCELLED
+}
+
 // --- Contenuti gestiti da admin (immagini e testi editoriali) ---
 
 model Media {
@@ -63,6 +84,7 @@ model Media {
   createdAt DateTime @default(now())
 
   tournamentPoster Tournament?
+  tripPoster       Trip?
   galleryItems     GalleryItem[]
 }
 
@@ -86,11 +108,14 @@ model GalleryItem {
   order         Int
   mediaId       String
   pageContentId String?
+  tripId        String?
 
   media       Media        @relation(fields: [mediaId], references: [id], onDelete: Cascade)
   pageContent PageContent? @relation(fields: [pageContentId], references: [id], onDelete: Cascade)
+  trip        Trip?        @relation(fields: [tripId], references: [id], onDelete: Cascade)
 
   @@index([pageContentId])
+  @@index([tripId])
 }
 
 // --- Auth.js (NextAuth) ---
@@ -112,6 +137,7 @@ model User {
   sessions      Session[]
   players       Player[]       @relation("PlayerCreatedBy")
   registrations Registration[] @relation("RegisteredBy")
+  tripBookings  TripBooking[]
   emailLogs     EmailLog[]
 }
 
@@ -161,28 +187,28 @@ model AppSettings {
 // --- Tornei ---
 
 model Tournament {
-  id               String           @id @default(cuid())
-  title            String
-  dateTime         DateTime
-  venue            TournamentVenue // sede, valore fisso — usato per il filtro pubblico
-  timeSlot         TimeSlot // fascia oraria dichiarata dall'admin — non derivata dall'orario
-  locationName     String // nome del circolo/struttura, testo libero (visualizzazione)
-  address          String
-  lat              Float?
-  lng              Float?
-  posterMediaId    String? @unique
-  format           String // tipologia torneo, testo libero admin
-  schedule         String? // programma orario, testo libero
-  infoText         String? // altre info (cena, pause, ecc.)
+  id                 String          @id @default(cuid())
+  title              String
+  dateTime           DateTime
+  venue              TournamentVenue // sede, valore fisso — usato per il filtro pubblico
+  timeSlot           TimeSlot // fascia oraria dichiarata dall'admin — non derivata dall'orario
+  locationName       String // nome del circolo/struttura, testo libero (visualizzazione)
+  address            String
+  lat                Float?
+  lng                Float?
+  posterMediaId      String?         @unique
+  format             String // tipologia torneo, testo libero admin
+  schedule           String? // programma orario, testo libero
+  infoText           String? // altre info (cena, pause, ecc.)
   feeTournamentCents Int? // quota torneo, in centesimi
-  feeBuffetCents   Int? // quota buffet, in centesimi
-  tableCount       Int
-  seatsPerTable    Int              @default(4)
-  registrationOpen Boolean          @default(true)
-  status           TournamentStatus @default(DRAFT)
-  reminderSentAt   DateTime?
-  createdAt        DateTime         @default(now())
-  updatedAt        DateTime         @updatedAt
+  feeBuffetCents     Int? // quota buffet, in centesimi
+  tableCount         Int
+  seatsPerTable      Int             @default(4)
+  registrationOpen   Boolean         @default(true)
+  status             ListingStatus   @default(DRAFT)
+  reminderSentAt     DateTime?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
 
   posterMedia Media? @relation(fields: [posterMediaId], references: [id])
 
@@ -241,15 +267,15 @@ model Pair {
 // --- Registrazione: un posto della coppia ---
 
 model Registration {
-  id                  String   @id @default(cuid())
-  tournamentId        String
-  pairId              String
-  seatInPair          Int // 1 o 2
-  playerId            String
-  registeredByUserId  String
-  declaredLevel       Level // livello dichiarato in fase di iscrizione (snapshot)
-  allowReassignment   Boolean  @default(true)
-  createdAt           DateTime @default(now())
+  id                 String   @id @default(cuid())
+  tournamentId       String
+  pairId             String
+  seatInPair         Int // 1 o 2
+  playerId           String
+  registeredByUserId String
+  declaredLevel      Level // livello dichiarato in fase di iscrizione (snapshot)
+  allowReassignment  Boolean  @default(true)
+  createdAt          DateTime @default(now())
 
   tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
   pair         Pair       @relation(fields: [pairId], references: [id], onDelete: Cascade)
@@ -258,6 +284,50 @@ model Registration {
 
   @@unique([pairId, seatInPair])
   @@unique([tournamentId, playerId])
+}
+
+// --- Vacanze e viaggi ---
+// Struttura analoga ai tornei solo dove è genuinemente condiviso (titolo,
+// date, luogo, locandina, stato iscrizioni). Nessun tavolo/coppia/livello:
+// la prenotazione è diretta, senza logica di piazzamento.
+
+model Trip {
+  id               String        @id @default(cuid())
+  title            String
+  subtitle         String?
+  type             TripType
+  dateStart        DateTime
+  dateEnd          DateTime
+  location         String // destinazione, testo libero
+  posterMediaId    String?       @unique
+  description      String? // pacchetto, tornei ed eventuali attività previste
+  includes         String[] // es. Volo, Hotel, Trattamento, Assistenza
+  maxParticipants  Int? // null = nessun limite
+  registrationOpen Boolean       @default(true)
+  status           ListingStatus @default(DRAFT)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  posterMedia Media?        @relation(fields: [posterMediaId], references: [id])
+  gallery     GalleryItem[]
+  bookings    TripBooking[]
+}
+
+model TripBooking {
+  id                String            @id @default(cuid())
+  tripId            String
+  bookedByUserId    String
+  roomType          RoomType
+  guestNames        String[] // accompagnatori/famiglia, oltre a chi prenota
+  specialRequests   String?
+  status            TripBookingStatus @default(PENDING)
+  privacyAcceptedAt DateTime
+  createdAt         DateTime          @default(now())
+
+  trip     Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  bookedBy User @relation(fields: [bookedByUserId], references: [id])
+
+  @@index([tripId])
 }
 
 // --- Log invii email (audit, evita doppi invii) ---

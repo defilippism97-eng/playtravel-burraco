@@ -41,6 +41,17 @@ export default async function AdminDashboardPage() {
             </CardHeader>
           </Card>
         </Link>
+        <Link href="/admin/vacanze">
+          <Card className="h-full transition-colors hover:bg-muted/50">
+            <CardHeader>
+              <CardTitle>Vacanze e viaggi</CardTitle>
+              <CardDescription>
+                Crea e gestisci i viaggi, la galleria fotografica e le
+                prenotazioni.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        </Link>
         <Link href="/admin/pagine">
           <Card className="h-full transition-colors hover:bg-muted/50">
             <CardHeader>
