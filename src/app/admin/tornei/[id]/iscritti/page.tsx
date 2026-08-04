@@ -16,6 +16,7 @@ import { ShuffleTool } from "./shuffle-tool";
 import { OpenPairsBoard } from "./open-pairs-board";
 import { TableAssignmentBoard } from "./table-assignment-board";
 import { UnassignButton } from "./unassign-button";
+import { ImportPanel } from "./import-panel";
 
 export default async function IscrittiPage({
   params,
@@ -36,6 +37,17 @@ export default async function IscrittiPage({
     },
   });
   if (!tournament) notFound();
+
+  const importBatchesRaw = await prisma.importBatch.findMany({
+    where: { tournamentId },
+    orderBy: { createdAt: "desc" },
+    include: { _count: { select: { pairs: true } } },
+  });
+  const importBatches = importBatchesRaw.map((b) => ({
+    id: b.id,
+    createdAt: b.createdAt,
+    pairCount: b._count.pairs,
+  }));
 
   const totalRegistrations = tournament.pairs.reduce(
     (sum, p) => sum + p.registrations.length,
@@ -160,6 +172,15 @@ export default async function IscrittiPage({
       </Card>
 
       <ShuffleTool tournamentId={tournament.id} />
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Importazione partecipanti (test)</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ImportPanel tournamentId={tournament.id} batches={importBatches} />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

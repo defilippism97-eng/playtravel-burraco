@@ -319,9 +319,12 @@ model Player {
   level             Level
   linkedUserId      String? // se la persona è anche account piattaforma
   consentDeclaredAt DateTime // consenso dichiarato da chi la anagrafa
+  importBatchId     String? // se creata da un'importazione massiva di test — vedi ImportBatch
   createdAt         DateTime @default(now())
 
-  createdBy     User           @relation("PlayerCreatedBy", fields: [createdByUserId], references: [id])
+  createdBy   User         @relation("PlayerCreatedBy", fields: [createdByUserId], references: [id])
+  importBatch ImportBatch? @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+
   registrations Registration[]
 
   @@index([createdByUserId])
@@ -364,7 +367,8 @@ model ImportBatch {
   tournamentId String
   createdAt    DateTime @default(now())
 
-  pairs Pair[]
+  pairs   Pair[]
+  players Player[]
 }
 
 // Bacheca dei singoli: chi cerca compagno propone l'abbinamento a un'altra

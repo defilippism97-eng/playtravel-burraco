@@ -12,6 +12,11 @@ import {
 } from "@/lib/shuffle";
 import { assignPairToTable, unassignPairFromTable } from "@/lib/table-assignment";
 import { adminMergePairs } from "@/lib/booking";
+import {
+  parseImportFile,
+  importTournamentParticipants,
+  deleteImportBatch,
+} from "@/lib/import-tournament";
 import { ReminderEmail } from "@emails/reminder-email";
 
 export async function previewShuffle(tournamentId: string): Promise<ShuffleProposal> {
@@ -104,5 +109,26 @@ export async function adminMergePairsAction(
 export async function adminCancelPairAction(tournamentId: string, pairId: string) {
   await requireAdmin();
   await prisma.pair.delete({ where: { id: pairId } });
+  revalidatePath(`/admin/tornei/${tournamentId}/iscritti`);
+}
+
+// --- Importazione massiva di partecipanti di test (punto 11) ---
+
+export async function importParticipantsAction(tournamentId: string, formData: FormData) {
+  const admin = await requireAdmin();
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    throw new Error("Nessun file selezionato.");
+  }
+  const buffer = await file.arrayBuffer();
+  const rows = parseImportFile(buffer);
+  const result = await importTournamentParticipants(tournamentId, admin.id, rows);
+  revalidatePath(`/admin/tornei/${tournamentId}/iscritti`);
+  return result;
+}
+
+export async function deleteImportBatchAction(tournamentId: string, batchId: string) {
+  await requireAdmin();
+  await deleteImportBatch(batchId);
   revalidatePath(`/admin/tornei/${tournamentId}/iscritti`);
 }
