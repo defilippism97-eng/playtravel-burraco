@@ -1,6 +1,8 @@
-# Playtravel Burraco
+# PlayTravel
 
-App per la gestione dei tornei di burraco dell'associazione: calendario pubblico, iscrizioni con approvazione admin, prenotazione tavoli, shuffle per livello, reminder via email.
+Sito pubblico e area soci dell'associazione PlayTravel: calendario tornei di burraco con prenotazione tavoli (shuffle per livello, reminder via email), catalogo vacanze e viaggi con prenotazione camere, tesseramento ABI Opes, e pagine istituzionali (Home, Chi siamo, Contatti) editabili da admin senza deploy tramite un sistema di contenuti interno (testi in `PageContent`, immagini in `Media` con punto focale, gallerie in `GalleryItem`).
+
+Rotte pubbliche (calendario, cataloghi, pagine istituzionali) non richiedono login; l'accesso serve solo per iscriversi a un torneo/viaggio, per l'area soci (`/account`) e per l'amministrazione (`/admin`) — vedi `src/proxy.ts`.
 
 Stack: Next.js 16 (App Router) · Prisma 7 · PostgreSQL (Neon in produzione) · Auth.js v5 · Resend · Vercel Blob.
 
