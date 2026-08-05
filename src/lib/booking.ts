@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma/client";
 import type { Level } from "@/generated/prisma/enums";
+import { withSavepoint } from "@/lib/db-savepoint";
 
 export class TournamentFullError extends Error {}
 export class AlreadyRegisteredError extends Error {}
@@ -35,14 +36,16 @@ async function claimCapacitySlot(
   const { tournamentId, maxSlots, registeredByUserId, fantasyName } = params;
   for (let slot = 1; slot <= maxSlots; slot++) {
     try {
-      return await tx.pair.create({
-        data: {
-          tournamentId,
-          capacitySlot: slot,
-          registeredByUserId,
-          fantasyName,
-        },
-      });
+      return await withSavepoint(tx, () =>
+        tx.pair.create({
+          data: {
+            tournamentId,
+            capacitySlot: slot,
+            registeredByUserId,
+            fantasyName,
+          },
+        }),
+      );
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
     }

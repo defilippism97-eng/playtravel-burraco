@@ -2,6 +2,7 @@ import * as XLSX from "xlsx";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { Level, TournamentTeamFormat } from "@/generated/prisma/enums";
+import { withSavepoint } from "@/lib/db-savepoint";
 
 // Importazione massiva di partecipanti di test, nello stesso formato del
 // file di export (vedi lib/export-tournament.ts): ogni coppia/singolo/
@@ -187,15 +188,17 @@ export async function importTournamentParticipants(
         let pair = null;
         for (let slot = 1; slot <= maxSlots; slot++) {
           try {
-            pair = await tx.pair.create({
-              data: {
-                tournamentId,
-                capacitySlot: slot,
-                registeredByUserId: importedByUserId,
-                fantasyName: unit.fantasyName,
-                importBatchId: batch.id,
-              },
-            });
+            pair = await withSavepoint(tx, () =>
+              tx.pair.create({
+                data: {
+                  tournamentId,
+                  capacitySlot: slot,
+                  registeredByUserId: importedByUserId,
+                  fantasyName: unit.fantasyName,
+                  importBatchId: batch.id,
+                },
+              }),
+            );
             break;
           } catch (error) {
             if (!isUniqueViolation(error)) throw error;
@@ -227,10 +230,12 @@ export async function importTournamentParticipants(
             });
             if (table) {
               try {
-                await tx.pair.update({
-                  where: { id: pair.id },
-                  data: { tableId: table.id, tableSlot: used + 1 },
-                });
+                await withSavepoint(tx, () =>
+                  tx.pair.update({
+                    where: { id: pair.id },
+                    data: { tableId: table.id, tableSlot: used + 1 },
+                  }),
+                );
                 tableSlotUsed.set(unit.tableNumber, used + 1);
               } catch (error) {
                 if (!isUniqueViolation(error)) throw error;

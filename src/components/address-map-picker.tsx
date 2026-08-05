@@ -50,6 +50,7 @@ export function AddressMapPicker({
   defaultAddress,
   defaultLat,
   defaultLng,
+  required = true,
 }: {
   addressInputName: string;
   latInputName: string;
@@ -57,6 +58,7 @@ export function AddressMapPicker({
   defaultAddress?: string;
   defaultLat?: number | null;
   defaultLng?: number | null;
+  required?: boolean;
 }) {
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
   const [address, setAddress] = useState(defaultAddress ?? "");
@@ -75,7 +77,7 @@ export function AddressMapPicker({
           name={addressInputName}
           defaultValue={defaultAddress}
           placeholder="Via Roma 1, Frascati"
-          required
+          required={required}
           className="mt-2"
         />
       </div>

@@ -10,6 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { SettingsToggle } from "@/components/settings-toggle";
+import { FillBar } from "@/components/fill-bar";
 import { setShowTorneiFilters } from "./actions";
 
 export const metadata = { title: "Tornei" };
@@ -24,7 +25,7 @@ export default async function AdminTorneiPage() {
   const [tournaments, settings] = await Promise.all([
     prisma.tournament.findMany({
       orderBy: { dateTime: "desc" },
-      include: { venue: true },
+      include: { venue: true, _count: { select: { pairs: true } } },
     }),
     getAppSettings(),
   ]);
@@ -65,9 +66,9 @@ export default async function AdminTorneiPage() {
             <Link
               key={t.id}
               href={`/admin/tornei/${t.id}`}
-              className="flex items-center justify-between py-3 hover:bg-muted/50"
+              className="flex items-center justify-between gap-4 py-3 hover:bg-muted/50"
             >
-              <div>
+              <div className="min-w-0 flex-1">
                 <p className="font-medium">{t.title}</p>
                 <p className="text-sm text-muted-foreground">
                   {new Intl.DateTimeFormat("it-IT", {
@@ -76,6 +77,9 @@ export default async function AdminTorneiPage() {
                   }).format(t.dateTime)}{" "}
                   · {t.venue.name}
                 </p>
+                <div className="mt-2 max-w-40">
+                  <FillBar current={t._count.pairs} max={t.tableCount * 2} />
+                </div>
               </div>
               <Badge
                 variant={t.status === "PUBLISHED" ? "default" : "secondary"}

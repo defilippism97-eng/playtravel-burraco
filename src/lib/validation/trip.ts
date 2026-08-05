@@ -5,6 +5,12 @@ import { TripType, RoomType } from "@/generated/prisma/enums";
 const tripTypeValues = Object.values(TripType) as [TripType, ...TripType[]];
 const roomTypeValues = Object.values(RoomType) as [RoomType, ...RoomType[]];
 
+function optionalCoord(v: string | undefined) {
+  if (!v) return undefined;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : undefined;
+}
+
 export const tripSchema = z
   .object({
     title: z.string().trim().min(3, "Il titolo deve avere almeno 3 caratteri."),
@@ -23,6 +29,13 @@ export const tripSchema = z
       .min(1, "Indica la data di fine.")
       .transform((val) => fromLocalDateInput(val)),
     location: z.string().trim().min(2, "Indica la destinazione."),
+    address: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v ? v : undefined)),
+    lat: z.string().optional().transform(optionalCoord),
+    lng: z.string().optional().transform(optionalCoord),
     description: z
       .string()
       .trim()

@@ -9,6 +9,7 @@ import { FocalImage } from "@/components/focal-image";
 import { Lightbox } from "@/components/lightbox";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { googleMapsSearchUrl } from "@/lib/tournament-links";
 
 const badgeClass: Record<string, string> = {
   aperte: "bg-brand-green text-brand-cream hover:bg-brand-green",
@@ -78,7 +79,22 @@ export async function TripDetail({ id }: { id: string }) {
         <h1 className="text-2xl font-semibold">{trip.title}</h1>
         {trip.subtitle && <p className="text-muted-foreground">{trip.subtitle}</p>}
         <p className="font-medium">{formatDateRange(trip.dateStart, trip.dateEnd)}</p>
-        <p className="text-sm text-muted-foreground">{trip.location}</p>
+        <p className="text-sm text-muted-foreground">
+          {trip.location}
+          {trip.address && (
+            <>
+              {" · "}
+              <a
+                href={googleMapsSearchUrl(trip.address)}
+                target="_blank"
+                rel="noreferrer"
+                className="underline"
+              >
+                Vedi su mappa
+              </a>
+            </>
+          )}
+        </p>
 
         <div className="mt-2">
           <Button asChild disabled={badge !== "aperte"}>

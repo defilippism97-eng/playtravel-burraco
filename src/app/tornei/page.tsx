@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { formatTournamentDateTime } from "@/lib/datetime";
 import { Badge } from "@/components/ui/badge";
 import { FocalImage } from "@/components/focal-image";
+import { FillBar } from "@/components/fill-bar";
 import {
   venueLabel,
   timeSlotLabel,
@@ -173,6 +174,9 @@ function TournamentGrid({
                     {timeSlotLabel[t.timeSlot]}
                   </Badge>
                 </div>
+                {!muted && (
+                  <FillBar current={t.pairs.length} max={t.tableCount * 2} />
+                )}
               </div>
             </Link>
           );

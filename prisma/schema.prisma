@@ -424,7 +424,10 @@ model Trip {
   type             TripType
   dateStart        DateTime
   dateEnd          DateTime
-  location         String // destinazione, testo libero
+  location         String // destinazione, testo libero (nome visualizzato)
+  address          String? // indirizzo puntuale facoltativo (es. l'hotel), per la mappa
+  lat              Float?
+  lng              Float?
   posterMediaId    String?       @unique
   description      String? // pacchetto, tornei ed eventuali attività previste
   includes         String[] // es. Volo, Hotel, Trattamento, Assistenza

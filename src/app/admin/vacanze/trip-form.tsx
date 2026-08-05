@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/select";
 import { tripTypeOptions } from "@/lib/trip-type";
 import type { TripType } from "@/generated/prisma/enums";
+import { AddressMapPicker } from "@/components/address-map-picker";
 import { createTrip, updateTrip } from "./actions";
 
 type TripFormValues = {
@@ -25,6 +26,9 @@ type TripFormValues = {
   dateStart: string; // "YYYY-MM-DD"
   dateEnd: string;
   location: string;
+  address: string;
+  lat: number | null;
+  lng: number | null;
   description: string;
   includes: string; // una voce per riga
   maxParticipants: string;
@@ -99,6 +103,23 @@ export function TripForm({
             defaultValue={defaultValues?.location}
           />
         </div>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <Label>Indirizzo puntuale sulla mappa (facoltativo)</Label>
+        <p className="text-xs text-muted-foreground">
+          Utile per una struttura precisa (es. l&apos;hotel). Non sostituisce
+          la destinazione qui sopra, che resta il nome mostrato nella scheda.
+        </p>
+        <AddressMapPicker
+          addressInputName="address"
+          latInputName="lat"
+          lngInputName="lng"
+          defaultAddress={defaultValues?.address}
+          defaultLat={defaultValues?.lat}
+          defaultLng={defaultValues?.lng}
+          required={false}
+        />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">

@@ -15,6 +15,9 @@ function parseTripForm(formData: FormData) {
     dateStart: formData.get("dateStart"),
     dateEnd: formData.get("dateEnd"),
     location: formData.get("location"),
+    address: formData.get("address"),
+    lat: formData.get("lat"),
+    lng: formData.get("lng"),
     description: formData.get("description"),
     includes: formData.get("includes"),
     maxParticipants: formData.get("maxParticipants"),
@@ -37,6 +40,9 @@ export async function createTrip(formData: FormData) {
       dateStart: data.dateStart,
       dateEnd: data.dateEnd,
       location: data.location,
+      address: data.address,
+      lat: data.lat,
+      lng: data.lng,
       description: data.description,
       includes: data.includes,
       maxParticipants: data.maxParticipants,
@@ -60,6 +66,9 @@ export async function updateTrip(tripId: string, formData: FormData) {
       dateStart: data.dateStart,
       dateEnd: data.dateEnd,
       location: data.location,
+      address: data.address,
+      lat: data.lat,
+      lng: data.lng,
       description: data.description,
       includes: data.includes,
       maxParticipants: data.maxParticipants,
@@ -98,7 +107,7 @@ export async function setTripStatus(
 
 export async function uploadTripPoster(tripId: string, formData: FormData) {
   await requireAdmin();
-  const file = formData.get("poster");
+  const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) {
     throw new Error("Nessuna immagine selezionata.");
   }

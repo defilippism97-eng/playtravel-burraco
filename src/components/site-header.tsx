@@ -182,6 +182,11 @@ export async function SiteHeader() {
             </NavigationMenuItem>
             <NavigationMenuItem>
               <NavigationMenuLink asChild className={navLinkClass}>
+                <Link href="/galleria">Galleria</Link>
+              </NavigationMenuLink>
+            </NavigationMenuItem>
+            <NavigationMenuItem>
+              <NavigationMenuLink asChild className={navLinkClass}>
                 <Link href="/contatti">Contatti</Link>
               </NavigationMenuLink>
             </NavigationMenuItem>
