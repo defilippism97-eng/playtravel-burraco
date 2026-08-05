@@ -202,11 +202,6 @@ export async function SiteHeader() {
         </NavigationMenu>
 
         <div className="hidden items-center gap-4 sm:flex">
-          {user && (
-            <Link href="/account/rubrica" className={navLinkClass}>
-              La mia rubrica
-            </Link>
-          )}
           {user?.role === "ADMIN" && (
             <Link href="/admin" className={navLinkClass}>
               Amministrazione

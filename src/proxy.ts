@@ -12,7 +12,6 @@ export default auth((req) => {
   const isProtectedRoute =
     isAdminRoute ||
     pathname.startsWith("/account") ||
-    pathname.endsWith("/iscrizione") ||
     pathname.endsWith("/prenotazione");
 
   if (!isProtectedRoute) {

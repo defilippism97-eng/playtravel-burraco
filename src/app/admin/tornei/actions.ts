@@ -7,10 +7,8 @@ import { requireAdmin } from "@/lib/require-admin";
 import { tournamentSchema } from "@/lib/validation/tournament";
 import { venueSchema } from "@/lib/validation/venue";
 import { createMediaFromUpload } from "@/lib/media";
-import { getTournamentNotificationTargets } from "@/lib/notify-registrants";
-import { sendEmail } from "@/lib/email";
-import { EventUpdateEmail } from "@emails/event-update-email";
 import type { Prisma } from "@/generated/prisma/client";
+import type { TournamentAvailability } from "@/generated/prisma/enums";
 
 // In fase di creazione/modifica torneo l'admin sceglie una sede già in
 // rubrica oppure ne inserisce una nuova al volo (con l'opzione di salvarla
@@ -49,7 +47,6 @@ function parseTournamentForm(formData: FormData) {
     dateTime: formData.get("dateTime"),
     timeSlot: formData.get("timeSlot"),
     format: formData.get("format"),
-    teamFormat: formData.get("teamFormat"),
     schedule: formData.get("schedule"),
     infoText: formData.get("infoText"),
     feeTournament: formData.get("feeTournament"),
@@ -112,7 +109,6 @@ export async function createTournament(formData: FormData) {
         venueId,
         timeSlot: data.timeSlot,
         format: data.format,
-        teamFormat: data.teamFormat,
         schedule: data.schedule,
         infoText: data.infoText,
         feeTournamentCents: data.feeTournament,
@@ -143,7 +139,6 @@ export async function updateTournament(tournamentId: string, formData: FormData)
         venueId,
         timeSlot: data.timeSlot,
         format: data.format,
-        teamFormat: data.teamFormat,
         schedule: data.schedule,
         infoText: data.infoText,
         feeTournamentCents: data.feeTournament,
@@ -207,31 +202,21 @@ export async function uploadPoster(tournamentId: string, formData: FormData) {
   revalidatePath("/");
 }
 
-// Notifica manuale dell'admin agli iscritti attuali (annullamento evento,
-// cambio data/orario/sede o altra informazione rilevante) — testo libero,
-// precompilato lato pagina in base al motivo scelto.
-export async function notifyTournamentRegistrants(
+// Le iscrizioni avvengono via WhatsApp, senza conteggio automatico dei
+// posti: questo stato è impostato a mano dall'admin man mano che riceve
+// adesioni, per comunicare la disponibilità ai visitatori del sito.
+export async function setTournamentAvailability(
   tournamentId: string,
-  subject: string,
-  message: string,
+  availability: TournamentAvailability,
 ) {
   await requireAdmin();
-  const tournament = await prisma.tournament.findUniqueOrThrow({
+  await prisma.tournament.update({
     where: { id: tournamentId },
-    select: { title: true },
+    data: { availability },
   });
-  const { emails } = await getTournamentNotificationTargets(tournamentId);
-
-  let sent = 0;
-  for (const email of emails) {
-    const ok = await sendEmail({
-      to: email,
-      subject,
-      react: EventUpdateEmail({ eventTitle: tournament.title, message }),
-      type: "event-update",
-      tournamentId,
-    });
-    if (ok) sent++;
-  }
-  return { sent };
+  revalidatePath(`/admin/tornei/${tournamentId}`);
+  revalidatePath("/admin/tornei");
+  revalidatePath("/tornei");
+  revalidatePath(`/tornei/${tournamentId}`);
+  revalidatePath("/");
 }

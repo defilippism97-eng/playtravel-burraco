@@ -41,6 +41,16 @@ enum TournamentVenue {
   CASTELVERDE
 }
 
+// Le iscrizioni ai tornei avvengono ora via WhatsApp (nessun conteggio
+// automatico dei posti): questo stato è impostato a mano dall'admin per
+// comunicare la disponibilità ai visitatori del sito.
+enum TournamentAvailability {
+  APERTO
+  QUASI_PIENO
+  SOLD_OUT
+  CHIUSO
+}
+
 enum TimeSlot {
   POMERIDIANO
   SERALE
@@ -268,29 +278,33 @@ model Venue {
 // --- Tornei ---
 
 model Tournament {
-  id                 String               @id @default(cuid())
+  id                 String                 @id @default(cuid())
   title              String
   dateTime           DateTime
   venueId            String
   timeSlot           TimeSlot // fascia oraria dichiarata dall'admin — non derivata dall'orario
-  posterMediaId      String?              @unique
+  posterMediaId      String?                @unique
   format             String // tipologia torneo, testo libero admin (descrittivo)
-  teamFormat         TournamentTeamFormat @default(COPPIE) // pilota solo l'esportazione
+  teamFormat         TournamentTeamFormat   @default(COPPIE) // non più usato (era solo per l'esportazione, rimossa)
   schedule           String? // programma orario, testo libero
   infoText           String? // altre info (cena, pause, ecc.)
   feeTournamentCents Int? // quota torneo, in centesimi
   feeBuffetCents     Int? // quota buffet, in centesimi
-  buffetMode         BuffetMode           @default(NESSUNO)
-  tableCount         Int // tetto massimo di tavoli, non un numero fisso
-  registrationOpen   Boolean              @default(true)
-  status             ListingStatus        @default(DRAFT)
-  reminderSentAt     DateTime?
-  createdAt          DateTime             @default(now())
-  updatedAt          DateTime             @updatedAt
+  buffetMode         BuffetMode             @default(NESSUNO)
+  tableCount         Int // tetto massimo di tavoli — ora solo informativo (numero massimo partecipanti = tableCount*4)
+  availability       TournamentAvailability @default(APERTO) // impostato a mano dall'admin, vedi enum
+  registrationOpen   Boolean                @default(true) // non più usato: l'iscrizione avviene via WhatsApp
+  status             ListingStatus          @default(DRAFT)
+  reminderSentAt     DateTime? // non più usato: nessun reminder automatico
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
 
   venue       Venue  @relation(fields: [venueId], references: [id])
   posterMedia Media? @relation(fields: [posterMediaId], references: [id])
 
+  // Tabelle del vecchio sistema di iscrizione online (tavoli/coppie/import),
+  // non più raggiungibili da nessuna pagina: lasciate inutilizzate invece di
+  // essere cancellate, per poter tornare indietro senza riscrivere da zero.
   tables        TournamentTable[]
   pairs         Pair[]
   registrations Registration[]

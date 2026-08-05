@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { toLocalDateTimeInput, formatTournamentDateTime } from "@/lib/datetime";
+import { toLocalDateTimeInput } from "@/lib/datetime";
 import {
   Card,
   CardContent,
@@ -12,9 +12,7 @@ import { Button } from "@/components/ui/button";
 import { TournamentForm } from "../tournament-form";
 import { PosterUpload } from "./poster-upload";
 import { StatusActions } from "./status-actions";
-import { NotifyRegistrantsDialog } from "@/components/notify-registrants-dialog";
-import { getTournamentNotificationTargets } from "@/lib/notify-registrants";
-import { notifyTournamentRegistrants } from "../actions";
+import { AvailabilityControl } from "./availability-control";
 
 export default async function AdminTorneoPage({
   params,
@@ -22,7 +20,7 @@ export default async function AdminTorneoPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [tournament, directoryVenues, notifyTargets] = await Promise.all([
+  const [tournament, directoryVenues] = await Promise.all([
     prisma.tournament.findUnique({
       where: { id },
       include: { posterMedia: true, venue: true },
@@ -31,29 +29,8 @@ export default async function AdminTorneoPage({
       where: { savedToDirectory: true, archivedAt: null },
       orderBy: { name: "asc" },
     }),
-    getTournamentNotificationTargets(id),
   ]);
   if (!tournament) notFound();
-
-  const dateFormatted = formatTournamentDateTime(tournament.dateTime);
-  const notifyTemplates = [
-    {
-      label: "Evento annullato",
-      text: `Il torneo "${tournament.title}" previsto per il ${dateFormatted} è stato annullato. Ci scusiamo per il disagio.`,
-    },
-    {
-      label: "Data o orario modificati",
-      text: `Attenzione: il torneo "${tournament.title}" ha una nuova data/orario: ${dateFormatted}. Sede invariata: ${tournament.venue.name}, ${tournament.venue.address}.`,
-    },
-    {
-      label: "Sede modificata",
-      text: `Attenzione: il torneo "${tournament.title}" si terrà in una sede diversa: ${tournament.venue.name}, ${tournament.venue.address}. Data invariata: ${dateFormatted}.`,
-    },
-    {
-      label: "Altra informazione",
-      text: `Aggiornamento sul torneo "${tournament.title}" (${dateFormatted}, ${tournament.venue.name}):\n\n`,
-    },
-  ];
 
   // La sede attuale del torneo deve comparire nel picker anche se nel
   // frattempo è stata archiviata o non era salvata in rubrica (indirizzo
@@ -75,23 +52,13 @@ export default async function AdminTorneoPage({
 
       <Card>
         <CardHeader>
-          <CardTitle>Stato e iscritti</CardTitle>
+          <CardTitle>Stato</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <StatusActions tournamentId={tournament.id} status={tournament.status} />
-          <Button asChild size="sm" variant="secondary" className="self-start">
-            <Link href={`/admin/tornei/${tournament.id}/iscritti`}>
-              Gestisci iscritti, shuffle e reminder
-            </Link>
-          </Button>
-          <NotifyRegistrantsDialog
-            eventId={tournament.id}
-            emailCount={notifyTargets.emails.length}
-            totalPeople={notifyTargets.totalPeople}
-            reachableWithoutEmail={notifyTargets.reachableWithoutEmail}
-            defaultSubject={`Aggiornamento: ${tournament.title}`}
-            templates={notifyTemplates}
-            notifyAction={notifyTournamentRegistrants}
+          <AvailabilityControl
+            tournamentId={tournament.id}
+            availability={tournament.availability}
           />
         </CardContent>
       </Card>
@@ -120,7 +87,6 @@ export default async function AdminTorneoPage({
               venueId: tournament.venueId,
               timeSlot: tournament.timeSlot,
               format: tournament.format,
-              teamFormat: tournament.teamFormat,
               schedule: tournament.schedule ?? "",
               infoText: tournament.infoText ?? "",
               feeTournament:

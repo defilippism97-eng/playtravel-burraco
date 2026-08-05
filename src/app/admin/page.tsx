@@ -35,8 +35,8 @@ export default async function AdminDashboardPage() {
             <CardHeader>
               <CardTitle>Tornei</CardTitle>
               <CardDescription>
-                Crea e gestisci i tornei, gli iscritti, lo shuffle e i
-                reminder.
+                Crea e gestisci i tornei (le iscrizioni avvengono via
+                WhatsApp).
               </CardDescription>
             </CardHeader>
           </Card>

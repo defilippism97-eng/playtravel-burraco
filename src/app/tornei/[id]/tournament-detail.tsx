@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { formatTournamentDateTime } from "@/lib/datetime";
@@ -11,27 +10,20 @@ import {
 } from "@/lib/tournament-links";
 import { venueLabel, timeSlotLabel } from "@/lib/tournament-venue";
 import {
-  computeTournamentBadge,
-  tournamentBadgeLabel,
-} from "@/lib/tournament-status";
+  availabilityLabel,
+  availabilityBadgeClass,
+} from "@/lib/tournament-availability";
+import { tournamentWhatsAppUrl } from "@/lib/whatsapp-registration";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { FillBar } from "@/components/fill-bar";
 import { Lightbox } from "@/components/lightbox";
 import { formatEuro } from "@/lib/currency";
-
-const badgeClass: Record<string, string> = {
-  aperte: "bg-brand-green text-brand-cream hover:bg-brand-green",
-  "sold-out": "bg-muted-foreground text-background hover:bg-muted-foreground",
-  chiuse: "bg-brand-red text-brand-cream hover:bg-brand-red",
-};
 
 export async function TournamentDetail({ id }: { id: string }) {
   const [tournament, session] = await Promise.all([
     prisma.tournament.findUnique({
       where: { id },
       include: {
-        pairs: true,
         posterMedia: true,
         venue: true,
       },
@@ -42,15 +34,6 @@ export async function TournamentDetail({ id }: { id: string }) {
   if (!tournament) notFound();
   const isAdmin = session?.user?.role === "ADMIN";
   if (tournament.status !== "PUBLISHED" && !isAdmin) notFound();
-
-  const maxPairs = tournament.tableCount * 2;
-  const occupiedPairs = tournament.pairs.length;
-  const badge = computeTournamentBadge({
-    registrationOpen: tournament.registrationOpen,
-    status: tournament.status,
-    tableCount: tournament.tableCount,
-    occupiedPairs,
-  });
 
   // Unica fonte di verità per prezzo totale e dettaglio: il totale è
   // sempre e solo la somma delle voci che lo compongono, mai un valore
@@ -79,6 +62,9 @@ export async function TournamentDetail({ id }: { id: string }) {
     .filter((l) => l.countsTowardTotal)
     .reduce((sum, l) => sum + l.cents, 0);
   const hasOptionalBuffet = feeLines.some((l) => !l.countsTowardTotal);
+
+  const maxParticipants = tournament.tableCount * 4;
+  const whatsappUrl = tournamentWhatsAppUrl(tournament);
 
   return (
     <div className="flex flex-col gap-6">
@@ -113,8 +99,8 @@ export async function TournamentDetail({ id }: { id: string }) {
 
         <div className="flex flex-1 flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge className={badgeClass[badge]}>
-              {tournamentBadgeLabel[badge]}
+            <Badge className={availabilityBadgeClass[tournament.availability]}>
+              {availabilityLabel[tournament.availability]}
             </Badge>
             <Badge variant="outline">{timeSlotLabel[tournament.timeSlot]}</Badge>
           </div>
@@ -126,6 +112,9 @@ export async function TournamentDetail({ id }: { id: string }) {
             {tournament.venue.name} · {venueLabel[tournament.venue.area]}
           </p>
           <p className="text-sm text-muted-foreground">{tournament.venue.address}</p>
+          <p className="text-sm text-muted-foreground">
+            Massimo {maxParticipants} partecipanti
+          </p>
 
           {feeLines.length > 0 && (
             <div className="mt-1 flex flex-col gap-1">
@@ -188,21 +177,16 @@ export async function TournamentDetail({ id }: { id: string }) {
             </Button>
           </div>
 
-          <div className="mt-2 flex flex-col gap-2">
-            <Button asChild disabled={badge !== "aperte"}>
-              <Link
-                href={
-                  session?.user
-                    ? `/tornei/${tournament.id}/iscrizione`
-                    : `/login?callbackUrl=${encodeURIComponent(`/tornei/${tournament.id}/iscrizione`)}`
-                }
-                aria-disabled={badge !== "aperte"}
-                className={badge !== "aperte" ? "pointer-events-none opacity-50" : ""}
-              >
-                {badge === "aperte" ? "Iscriviti al torneo" : "Iscrizioni non disponibili"}
-              </Link>
+          <div className="mt-2">
+            <Button
+              asChild
+              size="lg"
+              className="gap-2 bg-[#25D366] text-white hover:bg-[#25D366]/90"
+            >
+              <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+                ✅ Iscriviti con WhatsApp
+              </a>
             </Button>
-            <FillBar current={occupiedPairs} max={maxPairs} label="Coppie iscritte" />
           </div>
         </div>
       </div>

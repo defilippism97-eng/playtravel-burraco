@@ -16,8 +16,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { timeSlotOptions, venueLabel, venueOptions } from "@/lib/tournament-venue";
-import { teamFormatOptions, buffetModeOptions } from "@/lib/tournament-format";
-import type { TimeSlot, TournamentTeamFormat, BuffetMode } from "@/generated/prisma/enums";
+import { buffetModeOptions } from "@/lib/tournament-format";
+import type { TimeSlot, BuffetMode } from "@/generated/prisma/enums";
 import { AddressMapPicker } from "@/components/address-map-picker";
 import { createTournament, updateTournament } from "./actions";
 
@@ -27,7 +27,6 @@ type TournamentFormValues = {
   venueId: string;
   timeSlot: TimeSlot;
   format: string;
-  teamFormat: TournamentTeamFormat;
   schedule: string;
   infoText: string;
   feeTournament: string; // euro, es. "15.00"
@@ -210,22 +209,6 @@ export function TournamentForm({
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="teamFormat">Formato torneo (per l&apos;esportazione)</Label>
-        <Select name="teamFormat" defaultValue={defaultValues?.teamFormat ?? "COPPIE"} required>
-          <SelectTrigger id="teamFormat" className="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {teamFormatOptions.map(([value, label]) => (
-              <SelectItem key={value} value={value}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="flex flex-col gap-2">
         <Label htmlFor="schedule">Programma orario (facoltativo)</Label>
         <Textarea
           id="schedule"
@@ -300,8 +283,8 @@ export function TournamentForm({
           defaultValue={defaultValues?.tableCount ?? 12}
         />
         <p className="text-xs text-muted-foreground">
-          Tetto massimo, non un numero fisso: i tavoli effettivamente usati
-          dipendono dalle adesioni (4 posti ciascuno).
+          Determina il numero massimo di partecipanti mostrato nella scheda
+          pubblica (4 posti per tavolo).
         </p>
       </div>
 

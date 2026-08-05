@@ -1,12 +1,8 @@
 import { z } from "zod";
 import { fromLocalDateTimeInput } from "@/lib/datetime";
-import { TimeSlot, TournamentTeamFormat, BuffetMode } from "@/generated/prisma/enums";
+import { TimeSlot, BuffetMode } from "@/generated/prisma/enums";
 
 const timeSlotValues = Object.values(TimeSlot) as [TimeSlot, ...TimeSlot[]];
-const teamFormatValues = Object.values(TournamentTeamFormat) as [
-  TournamentTeamFormat,
-  ...TournamentTeamFormat[],
-];
 const buffetModeValues = Object.values(BuffetMode) as [BuffetMode, ...BuffetMode[]];
 
 function optionalEuroToCents(v: string | undefined) {
@@ -25,7 +21,6 @@ export const tournamentSchema = z.object({
     .refine((d) => !Number.isNaN(d.getTime()), "Data non valida."),
   timeSlot: z.enum(timeSlotValues, "Indica la fascia oraria."),
   format: z.string().trim().min(2, "Indica la tipologia di torneo."),
-  teamFormat: z.enum(teamFormatValues, "Indica il formato del torneo."),
   schedule: z
     .string()
     .trim()

@@ -82,15 +82,6 @@ export function MobileNav({
           >
             Unisciti a noi
           </Link>
-          {isAuthenticated && (
-            <Link
-              href="/account/rubrica"
-              className="rounded-md px-3 py-2 text-sm hover:bg-muted"
-              onClick={() => setOpen(false)}
-            >
-              La mia rubrica
-            </Link>
-          )}
           {isAdmin && (
             <Link
               href="/admin"

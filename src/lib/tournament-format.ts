@@ -1,15 +1,4 @@
-import type { TournamentTeamFormat, BuffetMode } from "@/generated/prisma/enums";
-
-export const teamFormatLabel: Record<TournamentTeamFormat, string> = {
-  COPPIE: "Coppie",
-  SINGOLI: "Singoli",
-  SQUADRE: "Squadre",
-};
-
-export const teamFormatOptions = Object.entries(teamFormatLabel) as [
-  TournamentTeamFormat,
-  string,
-][];
+import type { BuffetMode } from "@/generated/prisma/enums";
 
 export const buffetModeLabel: Record<BuffetMode, string> = {
   NESSUNO: "Nessun buffet",
