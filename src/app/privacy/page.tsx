@@ -11,18 +11,16 @@ export default function PrivacyPage() {
 
       <h2>1. Titolare del trattamento</h2>
       <p>
-        Il Titolare del trattamento è l&apos;associazione organizzatrice dei
-        tornei di burraco (di seguito &quot;l&apos;Associazione&quot;).
-        {" "}
-        <em>
-          Ragione sociale, sede legale e dati di contatto completi del
-          Titolare verranno indicati in questa sezione prima della messa
-          online pubblica del sito.
-        </em>{" "}
+        Il Titolare del trattamento è Play Travel - Associazione di
+        Promozione Culturale, con sede legale in Vicolo della Stazione, 13 -
+        00030 Colonna, codice fiscale 92043470589.
+      </p>
+      <p>
+        Dati di contatto del Titolare: Roberto De Filippis, tel. 347 6294402.
         Per qualsiasi richiesta relativa al trattamento dei dati è possibile
         scrivere a{" "}
-        <a href="mailto:defilippis.m97@gmail.com">
-          defilippis.m97@gmail.com
+        <a href="mailto:playtravel.apc@gmail.com">
+          playtravel.apc@gmail.com
         </a>
         .
       </p>

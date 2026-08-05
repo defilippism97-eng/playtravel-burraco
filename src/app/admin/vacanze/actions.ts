@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
-import { tripSchema } from "@/lib/validation/trip";
+import { tripSchema, tripBookingSchema } from "@/lib/validation/trip";
 import { createMediaFromUpload } from "@/lib/media";
 import { getTripNotificationTargets } from "@/lib/notify-registrants";
 import { sendEmail } from "@/lib/email";
@@ -24,6 +24,7 @@ function parseTripForm(formData: FormData) {
     description: formData.get("description"),
     includes: formData.get("includes"),
     maxParticipants: formData.get("maxParticipants"),
+    priceCents: formData.get("priceCents"),
   });
   if (!parsed.success) {
     throw new Error(parsed.error.issues[0]?.message ?? "Dati non validi.");
@@ -49,6 +50,7 @@ export async function createTrip(formData: FormData) {
       description: data.description,
       includes: data.includes,
       maxParticipants: data.maxParticipants,
+      priceCents: data.priceCents,
     },
   });
 
@@ -75,6 +77,7 @@ export async function updateTrip(tripId: string, formData: FormData) {
       description: data.description,
       includes: data.includes,
       maxParticipants: data.maxParticipants,
+      priceCents: data.priceCents,
     },
   });
 
@@ -216,6 +219,32 @@ export async function setTripBookingStatus(
   const booking = await prisma.tripBooking.update({
     where: { id: bookingId },
     data: { status },
+  });
+  revalidatePath(`/admin/vacanze/${booking.tripId}/prenotazioni`);
+}
+
+const adminEditBookingSchema = tripBookingSchema.omit({ privacyAccepted: true });
+
+// L'admin può modificare qualunque prenotazione (non solo la propria, a
+// differenza dell'utente): utile per correggere camera/accompagnatori per
+// conto di chi ha prenotato.
+export async function adminUpdateTripBooking(bookingId: string, formData: FormData) {
+  await requireAdmin();
+  const parsed = adminEditBookingSchema.safeParse({
+    roomType: formData.get("roomType"),
+    guestNames: formData.get("guestNames"),
+    specialRequests: formData.get("specialRequests"),
+  });
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? "Dati non validi.");
+  }
+  const booking = await prisma.tripBooking.update({
+    where: { id: bookingId },
+    data: {
+      roomType: parsed.data.roomType,
+      guestNames: parsed.data.guestNames,
+      specialRequests: parsed.data.specialRequests,
+    },
   });
   revalidatePath(`/admin/vacanze/${booking.tripId}/prenotazioni`);
 }

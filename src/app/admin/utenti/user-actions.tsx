@@ -1,9 +1,11 @@
 "use client";
 
 import { useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { approveUser, rejectUser } from "./actions";
+import { ConfirmButton } from "@/components/confirm-button";
+import { approveUser, rejectUser, deleteUser } from "./actions";
 
 export function PendingUserActions({ userId }: { userId: string }) {
   const [isPending, startTransition] = useTransition();
@@ -36,5 +38,25 @@ export function PendingUserActions({ userId }: { userId: string }) {
         Rifiuta
       </Button>
     </div>
+  );
+}
+
+export function DeleteUserButton({ userId }: { userId: string }) {
+  const router = useRouter();
+
+  return (
+    <ConfirmButton
+      triggerLabel="Elimina"
+      triggerVariant="ghost"
+      triggerSize="sm"
+      title="Eliminare questo utente?"
+      description="L'account e il suo accesso al sito vengono rimossi. Non è possibile se l'utente ha prenotazioni, iscrizioni o persone anagrafate collegate."
+      confirmLabel="Elimina utente"
+      onConfirm={async () => {
+        await deleteUser(userId);
+        toast.success("Utente eliminato.");
+        router.refresh();
+      }}
+    />
   );
 }

@@ -11,14 +11,27 @@ export async function completeProfile(
   const session = await auth();
   if (!session?.user) return { error: "Devi accedere." };
 
+  const firstName = formData.get("firstName");
+  const lastName = formData.get("lastName");
   const phone = formData.get("phone");
+  if (typeof firstName !== "string" || firstName.trim().length < 1) {
+    return { error: "Inserisci il nome." };
+  }
+  if (typeof lastName !== "string" || lastName.trim().length < 1) {
+    return { error: "Inserisci il cognome." };
+  }
   if (typeof phone !== "string" || phone.trim().length < 6) {
     return { error: "Inserisci un numero di cellulare valido." };
   }
 
   await prisma.user.update({
     where: { id: session.user.id },
-    data: { phone: phone.trim() },
+    data: {
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      name: `${firstName.trim()} ${lastName.trim()}`,
+      phone: phone.trim(),
+    },
   });
 
   const callbackUrl = formData.get("callbackUrl");

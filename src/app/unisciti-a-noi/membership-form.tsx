@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { CityAutocomplete } from "@/components/city-autocomplete";
 import { submitMembershipApplication } from "./actions";
 
 const STEPS = ["Dati anagrafici", "Consenso", "Pagamento"] as const;
@@ -15,10 +16,12 @@ export function MembershipForm({
   iban,
   beneficiario,
   causaleNote,
+  documents,
 }: {
   iban: string;
   beneficiario: string;
   causaleNote: string;
+  documents: { label: string; url: string }[];
 }) {
   const [step, setStep] = useState(0);
   const [isPending, startTransition] = useTransition();
@@ -100,7 +103,7 @@ export function MembershipForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-2">
             <Label htmlFor="birthPlace">Luogo di nascita</Label>
-            <Input id="birthPlace" name="birthPlace" required />
+            <CityAutocomplete id="birthPlace" name="birthPlace" required />
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="birthDate">Data di nascita</Label>
@@ -155,9 +158,28 @@ export function MembershipForm({
             className="mt-0.5"
           />
           <Label htmlFor="statuteAccepted" className="font-normal">
-            Dichiaro di conoscere e accettare lo statuto e i regolamenti
-            dell&apos;associazione e dell&apos;ente di promozione sportiva
-            O.P.E.S.
+            Dichiaro di conoscere e accettare
+            {documents.length > 0 ? (
+              <>
+                {" "}
+                {documents.map((doc, i) => (
+                  <span key={doc.url}>
+                    {i > 0 && (i === documents.length - 1 ? " e " : ", ")}
+                    <a
+                      href={doc.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline"
+                    >
+                      {doc.label}
+                    </a>
+                  </span>
+                ))}
+              </>
+            ) : (
+              " lo statuto e i regolamenti dell'associazione e dell'ente di promozione sportiva O.P.E.S."
+            )}
+            .
           </Label>
         </div>
         <div className="flex items-start gap-2">

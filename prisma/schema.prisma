@@ -192,6 +192,8 @@ model User {
   emailVerified     DateTime?
   passwordHash      String? // null se login solo Google
   name              String
+  firstName         String? // raccolto sempre, indipendentemente dal metodo di accesso — vedi completa-profilo
+  lastName          String?
   phone             String? // obbligatorio per iscriversi a tornei/viaggi, non per accedere al sito
   image             String?
   role              Role           @default(USER)
@@ -205,9 +207,10 @@ model User {
   players                Player[]                @relation("PlayerCreatedBy")
   registrations          Registration[]          @relation("RegisteredBy")
   pairsRegistered        Pair[]                  @relation("PairRegisteredBy")
-  tripBookings           TripBooking[]
-  emailLogs              EmailLog[]
-  membershipApplications MembershipApplication[]
+  tripBookings            TripBooking[]
+  emailLogs               EmailLog[]
+  membershipApplications  MembershipApplication[]
+  membershipPeriods       MembershipPeriod[]
 }
 
 model Account {
@@ -445,6 +448,7 @@ model Trip {
   posterMediaId    String?       @unique
   description      String? // pacchetto, tornei ed eventuali attività previste
   includes         String[] // es. Volo, Hotel, Trattamento, Assistenza
+  priceCents       Int? // quota a persona, in centesimi (facoltativa)
   maxParticipants  Int? // null = nessun limite
   registrationOpen Boolean       @default(true)
   status           ListingStatus @default(DRAFT)
@@ -458,15 +462,17 @@ model Trip {
 }
 
 model TripBooking {
-  id                String            @id @default(cuid())
-  tripId            String
-  bookedByUserId    String
-  roomType          RoomType
-  guestNames        String[] // accompagnatori/famiglia, oltre a chi prenota
-  specialRequests   String?
-  status            TripBookingStatus @default(PENDING)
-  privacyAcceptedAt DateTime
-  createdAt         DateTime          @default(now())
+  id                  String            @id @default(cuid())
+  tripId              String
+  bookedByUserId      String
+  roomType            RoomType
+  guestNames          String[] // accompagnatori/famiglia, oltre a chi prenota
+  specialRequests     String?
+  priceCents          Int? // istantanea della quota viaggio a persona al momento della prenotazione
+  membershipFeeCents  Int               @default(0) // istantanea: 0 o 1000 se il tesseramento è stato aggiunto automaticamente
+  status              TripBookingStatus @default(PENDING)
+  privacyAcceptedAt   DateTime
+  createdAt           DateTime          @default(now())
 
   trip     Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
   bookedBy User @relation(fields: [bookedByUserId], references: [id])
@@ -497,6 +503,40 @@ model MembershipApplication {
   createdAt         DateTime                    @default(now())
 
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+// Il tesseramento è una storia di periodi (1 settembre - 31 agosto), non un
+// semplice sì/no: per un dato viaggio va verificato se esiste un periodo la
+// cui copertura include la data del viaggio — vedi lib/membership.ts.
+enum MembershipPeriodSource {
+  APPLICATION // dalla domanda di tesseramento
+  TRIP_BOOKING // aggiunto automaticamente in fase di prenotazione viaggio
+  MANUAL // inserito a mano dall'admin
+  BONUS // ciclo successivo gratuito per compensare una "tessera corta"
+}
+
+model MembershipPeriod {
+  id        String                 @id @default(cuid())
+  userId    String
+  startDate DateTime
+  endDate   DateTime
+  source    MembershipPeriodSource
+  createdAt DateTime               @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// Documenti ufficiali (statuto, regolamento ABI/OPES) a cui puntano le
+// dichiarazioni di consenso nel form di tesseramento — caricati dall'admin
+// invece di restare link statici o mancanti.
+model MembershipDocument {
+  id        String   @id @default(cuid())
+  label     String
+  url       String
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
 }
 
 // --- Log invii email (audit, evita doppi invii) ---

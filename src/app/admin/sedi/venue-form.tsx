@@ -16,6 +16,7 @@ import {
 import { AddressMapPicker } from "@/components/address-map-picker";
 import { venueOptions } from "@/lib/tournament-venue";
 import type { TournamentVenue } from "@/generated/prisma/enums";
+import { isRedirectError } from "@/lib/is-redirect-error";
 import { createVenue, updateVenue } from "./actions";
 
 export function VenueForm({
@@ -50,6 +51,7 @@ export function VenueForm({
             toast.success("Sede salvata.");
             router.refresh();
           } catch (error) {
+            if (isRedirectError(error)) throw error;
             toast.error(error instanceof Error ? error.message : "Errore imprevisto.");
           }
         })

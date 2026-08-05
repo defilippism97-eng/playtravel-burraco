@@ -7,12 +7,14 @@ export function NewTripBookingEmail({
   bookedByEmail,
   roomType,
   guestNames,
+  detail,
 }: {
   tripTitle: string;
   bookedByName: string;
   bookedByEmail: string;
   roomType: string;
   guestNames: string[];
+  detail?: string;
 }) {
   return (
     <EmailLayout
@@ -25,6 +27,7 @@ export function NewTripBookingEmail({
       </Text>
       <Text>Camera: {roomType}</Text>
       {guestNames.length > 0 && <Text>Con: {guestNames.join(", ")}</Text>}
+      {detail && <Text>{detail}</Text>}
     </EmailLayout>
   );
 }

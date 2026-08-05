@@ -84,6 +84,7 @@ export async function saveChiSiamoContent(formData: FormData) {
     presidenteRole: formData.get("presidenteRole"),
     presidenteEmail: formData.get("presidenteEmail"),
     presidentePhone: formData.get("presidentePhone"),
+    presidenteDescription: formData.get("presidenteDescription"),
     presidenteMediaId:
       currentData?.presidenteMediaId ?? defaultChiSiamoContent.presidenteMediaId,
   });
@@ -210,6 +211,8 @@ export async function saveContattiContent(formData: FormData) {
     body: formData.get("body"),
     facebookUrl: formData.get("facebookUrl"),
     whatsappUrl: formData.get("whatsappUrl"),
+    contactEmail: formData.get("contactEmail"),
+    contactPhone: formData.get("contactPhone"),
   });
   if (!parsed.success) {
     throw new Error(parsed.error.issues[0]?.message ?? "Dati non validi.");

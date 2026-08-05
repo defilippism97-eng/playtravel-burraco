@@ -25,6 +25,7 @@ export const chiSiamoContentSchema = z.object({
   presidenteRole: z.string().trim().default("Presidente"),
   presidenteEmail: z.string().trim().default(""),
   presidentePhone: z.string().trim().default(""),
+  presidenteDescription: z.string().trim().default(""),
   presidenteMediaId: z.string().nullable().default(null),
 });
 export type ChiSiamoContent = z.infer<typeof chiSiamoContentSchema>;
@@ -39,6 +40,7 @@ export const defaultChiSiamoContent: ChiSiamoContent = {
   presidenteRole: "Presidente",
   presidenteEmail: "",
   presidentePhone: "",
+  presidenteDescription: "",
   presidenteMediaId: null,
 };
 
@@ -58,8 +60,8 @@ export const defaultUniscitiContent: UniscitiContent = {
     "Diventa socio dell'associazione: priorità su tornei e viaggi, sconti e tanta compagnia.",
   benefits: "",
   feeAnnual: "",
-  iban: "",
-  beneficiario: "",
+  iban: "IT45G3608105138211422111434",
+  beneficiario: "Roberto De Filippis",
   causaleNote: "",
 };
 
@@ -68,6 +70,8 @@ export const contattiContentSchema = z.object({
   body: z.string().trim().default(""),
   facebookUrl: z.string().trim().default(""),
   whatsappUrl: z.string().trim().default(""),
+  contactEmail: z.string().trim().default(""),
+  contactPhone: z.string().trim().default(""), // formato E.164 senza "+", usato per il link WhatsApp diretto
 });
 export type ContattiContent = z.infer<typeof contattiContentSchema>;
 export const defaultContattiContent: ContattiContent = {
@@ -75,4 +79,6 @@ export const defaultContattiContent: ContattiContent = {
   body: "Seguici sui nostri canali per non perdere tornei e viaggi.",
   facebookUrl: "https://www.facebook.com/61572984722278/",
   whatsappUrl: "https://whatsapp.com/channel/0029Vb2sFeLKLaHsx0wM5k1z",
+  contactEmail: "playtravel.apc@gmail.com",
+  contactPhone: "393476294402",
 };

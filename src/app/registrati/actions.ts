@@ -14,7 +14,9 @@ export async function registerAction(
   formData: FormData,
 ): Promise<RegisterState> {
   const parsed = registerSchema.safeParse({
-    name: formData.get("name"),
+    firstName: formData.get("firstName"),
+    lastName: formData.get("lastName"),
+    phone: formData.get("phone"),
     email: formData.get("email"),
     password: formData.get("password"),
     privacyAccepted: formData.get("privacyAccepted"),
@@ -24,7 +26,7 @@ export async function registerAction(
     return { error: parsed.error.issues[0]?.message ?? "Dati non validi." };
   }
 
-  const { name, email, password } = parsed.data;
+  const { firstName, lastName, phone, email, password } = parsed.data;
   const normalizedEmail = email.toLowerCase();
 
   const existing = await prisma.user.findUnique({
@@ -40,7 +42,10 @@ export async function registerAction(
   await prisma.user.create({
     data: {
       email: normalizedEmail,
-      name,
+      name: `${firstName} ${lastName}`,
+      firstName,
+      lastName,
+      phone,
       passwordHash,
       privacyAcceptedAt: new Date(),
       ...access,

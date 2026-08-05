@@ -105,6 +105,17 @@ export function ChiSiamoContentForm({ content }: { content: ChiSiamoContent }) {
           />
         </div>
       </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="presidenteDescription">
+          Descrizione (accanto alla foto)
+        </Label>
+        <Textarea
+          id="presidenteDescription"
+          name="presidenteDescription"
+          rows={4}
+          defaultValue={content.presidenteDescription}
+        />
+      </div>
 
       <Button type="submit" disabled={isPending} className="self-start">
         {isPending ? "Salvataggio…" : "Salva testo"}

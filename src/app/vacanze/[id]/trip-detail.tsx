@@ -10,6 +10,7 @@ import { Lightbox } from "@/components/lightbox";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { googleMapsSearchUrl } from "@/lib/tournament-links";
+import { formatEuro } from "@/lib/currency";
 import { MyBooking } from "./prenotazione/my-booking";
 
 const badgeClass: Record<string, string> = {
@@ -93,6 +94,12 @@ export async function TripDetail({ id }: { id: string }) {
         <h1 className="text-2xl font-semibold">{trip.title}</h1>
         {trip.subtitle && <p className="text-muted-foreground">{trip.subtitle}</p>}
         <p className="font-medium">{formatDateRange(trip.dateStart, trip.dateEnd)}</p>
+        {trip.priceCents != null && (
+          <p className="text-xl font-semibold">
+            {formatEuro(trip.priceCents)}{" "}
+            <span className="text-sm font-normal text-muted-foreground">a persona</span>
+          </p>
+        )}
         <p className="text-sm text-muted-foreground">
           {trip.location}
           {trip.address && (

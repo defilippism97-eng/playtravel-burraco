@@ -30,9 +30,19 @@ export default function RegistratiPage() {
         </CardHeader>
         <CardContent>
           <form action={formAction} className="flex flex-col gap-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="firstName">Nome</Label>
+                <Input id="firstName" name="firstName" required autoComplete="given-name" />
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="lastName">Cognome</Label>
+                <Input id="lastName" name="lastName" required autoComplete="family-name" />
+              </div>
+            </div>
             <div className="flex flex-col gap-2">
-              <Label htmlFor="name">Nome e cognome</Label>
-              <Input id="name" name="name" required autoComplete="name" />
+              <Label htmlFor="phone">Cellulare</Label>
+              <Input id="phone" name="phone" type="tel" required autoComplete="tel" />
             </div>
             <div className="flex flex-col gap-2">
               <Label htmlFor="email">Email</Label>

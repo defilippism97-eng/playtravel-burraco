@@ -57,6 +57,25 @@ export function ContattiContentForm({ content }: { content: ContattiContent }) {
           defaultValue={content.whatsappUrl}
         />
       </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="contactEmail">Email di contatto (pulsante)</Label>
+        <Input
+          id="contactEmail"
+          name="contactEmail"
+          type="email"
+          defaultValue={content.contactEmail}
+        />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="contactPhone">
+          Numero WhatsApp di contatto (pulsante, es. 393476294402)
+        </Label>
+        <Input
+          id="contactPhone"
+          name="contactPhone"
+          defaultValue={content.contactPhone}
+        />
+      </div>
       <Button type="submit" disabled={isPending} className="self-start">
         {isPending ? "Salvataggio…" : "Salva"}
       </Button>

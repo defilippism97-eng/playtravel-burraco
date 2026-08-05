@@ -1,4 +1,5 @@
 import { Star } from "lucide-react";
+import { prisma } from "@/lib/prisma";
 import { getPageContent } from "@/lib/page-content";
 import {
   uniscitiContentSchema,
@@ -11,11 +12,10 @@ export const metadata = {
 };
 
 export default async function UniscitiANoiPage() {
-  const content = await getPageContent(
-    "UNISCITI_A_NOI",
-    uniscitiContentSchema,
-    defaultUniscitiContent,
-  );
+  const [content, documents] = await Promise.all([
+    getPageContent("UNISCITI_A_NOI", uniscitiContentSchema, defaultUniscitiContent),
+    prisma.membershipDocument.findMany({ orderBy: { order: "asc" } }),
+  ]);
   const benefits = content.benefits
     .split("\n")
     .map((b) => b.trim())
@@ -54,6 +54,7 @@ export default async function UniscitiANoiPage() {
           iban={content.iban}
           beneficiario={content.beneficiario}
           causaleNote={content.causaleNote}
+          documents={documents.map((d) => ({ label: d.label, url: d.url }))}
         />
       </div>
     </div>

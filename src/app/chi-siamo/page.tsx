@@ -116,6 +116,11 @@ export default async function ChiSiamoPage() {
             {content.presidenteName} — {content.presidenteRole}
             {content.presidenteEmail && ` · ${content.presidenteEmail}`}
           </p>
+          {content.presidenteDescription && (
+            <p className="whitespace-pre-wrap text-muted-foreground">
+              {content.presidenteDescription}
+            </p>
+          )}
         </section>
       )}
     </div>

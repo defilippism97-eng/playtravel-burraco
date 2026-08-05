@@ -17,6 +17,7 @@ import {
 import { tripTypeOptions } from "@/lib/trip-type";
 import type { TripType } from "@/generated/prisma/enums";
 import { AddressMapPicker } from "@/components/address-map-picker";
+import { isRedirectError } from "@/lib/is-redirect-error";
 import { createTrip, updateTrip } from "./actions";
 
 type TripFormValues = {
@@ -32,6 +33,7 @@ type TripFormValues = {
   description: string;
   includes: string; // una voce per riga
   maxParticipants: string;
+  priceCents: string; // euro, es. "350.00"
 };
 
 export function TripForm({
@@ -60,6 +62,7 @@ export function TripForm({
             toast.success("Viaggio salvato.");
             router.refresh();
           } catch (error) {
+            if (isRedirectError(error)) throw error;
             toast.error(
               error instanceof Error ? error.message : "Errore imprevisto.",
             );
@@ -167,17 +170,31 @@ export function TripForm({
         />
       </div>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="maxParticipants">
-          Numero massimo di partecipanti (facoltativo)
-        </Label>
-        <Input
-          id="maxParticipants"
-          name="maxParticipants"
-          type="number"
-          min={1}
-          defaultValue={defaultValues?.maxParticipants}
-        />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="maxParticipants">
+            Numero massimo di partecipanti (facoltativo)
+          </Label>
+          <Input
+            id="maxParticipants"
+            name="maxParticipants"
+            type="number"
+            min={1}
+            defaultValue={defaultValues?.maxParticipants}
+          />
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="priceCents">Quota a persona € (facoltativa)</Label>
+          <Input
+            id="priceCents"
+            name="priceCents"
+            type="number"
+            step="0.01"
+            min={0}
+            placeholder="350.00"
+            defaultValue={defaultValues?.priceCents}
+          />
+        </div>
       </div>
 
       <Button type="submit" disabled={isPending} className="self-start">

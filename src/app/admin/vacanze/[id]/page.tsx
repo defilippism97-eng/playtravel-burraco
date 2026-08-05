@@ -133,6 +133,8 @@ export default async function AdminVacanzaPage({
               description: trip.description ?? "",
               includes: trip.includes.join("\n"),
               maxParticipants: trip.maxParticipants?.toString() ?? "",
+              priceCents:
+                trip.priceCents != null ? (trip.priceCents / 100).toFixed(2) : "",
             }}
             tripId={trip.id}
             submitLabel="Salva modifiche"

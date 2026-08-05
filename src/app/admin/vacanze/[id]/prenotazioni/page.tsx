@@ -9,6 +9,7 @@ import {
 import { roomTypeLabel } from "@/lib/trip-type";
 import { computeTripOccupancy } from "@/lib/trip-status";
 import { BookingStatusSelect } from "./booking-status-select";
+import { BookingEditForm } from "./booking-edit-form";
 
 export default async function AdminVacanzaPrenotazioniPage({
   params,
@@ -69,7 +70,15 @@ export default async function AdminVacanzaPrenotazioniPage({
                   </p>
                 )}
               </div>
-              <BookingStatusSelect bookingId={b.id} status={b.status} />
+              <div className="flex items-center gap-2">
+                <BookingStatusSelect bookingId={b.id} status={b.status} />
+                <BookingEditForm
+                  bookingId={b.id}
+                  roomType={b.roomType}
+                  guestNames={b.guestNames}
+                  specialRequests={b.specialRequests}
+                />
+              </div>
             </div>
           ))}
         </CardContent>

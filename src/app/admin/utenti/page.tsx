@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { PendingUserActions } from "./user-actions";
+import { PendingUserActions, DeleteUserButton } from "./user-actions";
 import { AutoApproveToggle } from "./auto-approve-toggle";
 
 export const metadata = { title: "Gestione utenti" };
@@ -72,7 +72,10 @@ export default async function AdminUtentiPage() {
                 <p className="font-medium">{user.name}</p>
                 <p className="text-sm text-muted-foreground">{user.email}</p>
               </div>
-              <PendingUserActions userId={user.id} />
+              <div className="flex items-center gap-2">
+                <PendingUserActions userId={user.id} />
+                <DeleteUserButton userId={user.id} />
+              </div>
             </div>
           ))}
         </CardContent>
@@ -100,6 +103,7 @@ export default async function AdminUtentiPage() {
                 <Badge variant={statusLabel[user.approvalStatus].variant}>
                   {statusLabel[user.approvalStatus].label}
                 </Badge>
+                <DeleteUserButton userId={user.id} />
               </div>
             </div>
           ))}

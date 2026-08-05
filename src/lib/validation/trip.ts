@@ -57,6 +57,14 @@ export const tripSchema = z
       .string()
       .optional()
       .transform((v) => (v ? Number(v) : undefined)),
+    priceCents: z
+      .string()
+      .optional()
+      .transform((v) => {
+        if (!v) return undefined;
+        const n = Number(v.replace(",", "."));
+        return Number.isNaN(n) ? undefined : Math.round(n * 100);
+      }),
   })
   .refine((data) => data.dateEnd.getTime() >= data.dateStart.getTime(), {
     message: "La data di fine non può precedere quella di inizio.",

@@ -1,3 +1,4 @@
+import { Mail } from "lucide-react";
 import { getPageContent } from "@/lib/page-content";
 import {
   contattiContentSchema,
@@ -46,6 +47,32 @@ export default async function ContattiPage() {
           </a>
         )}
       </div>
+
+      {(content.contactEmail || content.contactPhone) && (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm text-muted-foreground">Per ulteriori informazioni:</p>
+          <div className="flex flex-wrap justify-center gap-4">
+            {content.contactEmail && (
+              <a
+                href={`mailto:${content.contactEmail}`}
+                className="flex items-center gap-2 rounded-full bg-brand-red px-4 py-2 text-sm text-brand-cream hover:bg-brand-red/90"
+              >
+                <Mail className="size-4" /> Scrivici una email
+              </a>
+            )}
+            {content.contactPhone && (
+              <a
+                href={`https://wa.me/${content.contactPhone}`}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-sm text-white hover:bg-[#25D366]/90"
+              >
+                <WhatsAppIcon className="size-4" /> Scrivici su WhatsApp
+              </a>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

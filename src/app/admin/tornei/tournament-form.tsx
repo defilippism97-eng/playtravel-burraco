@@ -19,6 +19,7 @@ import { timeSlotOptions, venueLabel, venueOptions } from "@/lib/tournament-venu
 import { buffetModeOptions } from "@/lib/tournament-format";
 import type { TimeSlot, BuffetMode } from "@/generated/prisma/enums";
 import { AddressMapPicker } from "@/components/address-map-picker";
+import { isRedirectError } from "@/lib/is-redirect-error";
 import { createTournament, updateTournament } from "./actions";
 
 type TournamentFormValues = {
@@ -66,6 +67,7 @@ export function TournamentForm({
             toast.success("Torneo salvato.");
             router.refresh();
           } catch (error) {
+            if (isRedirectError(error)) throw error;
             toast.error(
               error instanceof Error ? error.message : "Errore imprevisto.",
             );

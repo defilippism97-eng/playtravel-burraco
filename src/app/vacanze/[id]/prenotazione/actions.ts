@@ -10,6 +10,9 @@ import { roomTypeLabel } from "@/lib/trip-type";
 import { sendEmail, NOTIFICATION_RECIPIENTS } from "@/lib/email";
 import { NewTripBookingEmail } from "@emails/new-trip-booking-email";
 import { RegistrationChangedEmail } from "@emails/registration-changed-email";
+import { ensureMembershipForDate } from "@/lib/membership";
+import { MEMBERSHIP_FEE_CENTS } from "@/lib/membership-cycle";
+import { formatEuro } from "@/lib/currency";
 
 export async function createTripBooking(tripId: string, formData: FormData) {
   const session = await auth();
@@ -45,17 +48,46 @@ export async function createTripBooking(tripId: string, formData: FormData) {
   const overCapacity =
     trip.maxParticipants != null && occupancy + partySize > trip.maxParticipants;
 
-  await prisma.tripBooking.create({
-    data: {
-      tripId,
-      bookedByUserId: session.user.id,
-      roomType: data.roomType,
-      guestNames: data.guestNames,
-      specialRequests: data.specialRequests,
-      status: overCapacity ? "WAITLIST" : "PENDING",
-      privacyAcceptedAt: new Date(),
-    },
+  const priceCents = trip.priceCents;
+  const purchaseDate = new Date();
+
+  const membershipResult = await prisma.$transaction(async (tx) => {
+    const result = await ensureMembershipForDate(
+      tx,
+      session.user.id,
+      trip.dateStart,
+      purchaseDate,
+      "TRIP_BOOKING",
+    );
+    const membershipFeeCents = result.alreadyCovered ? 0 : MEMBERSHIP_FEE_CENTS;
+
+    await tx.tripBooking.create({
+      data: {
+        tripId,
+        bookedByUserId: session.user.id,
+        roomType: data.roomType,
+        guestNames: data.guestNames,
+        specialRequests: data.specialRequests,
+        priceCents,
+        membershipFeeCents,
+        status: overCapacity ? "WAITLIST" : "PENDING",
+        privacyAcceptedAt: new Date(),
+      },
+    });
+
+    return { ...result, membershipFeeCents };
   });
+
+  const totalCents =
+    (priceCents ?? 0) * partySize + membershipResult.membershipFeeCents;
+
+  let detail = `Camera ${roomTypeLabel[data.roomType]}, ${partySize} ${partySize === 1 ? "persona" : "persone"}. Totale: ${formatEuro(totalCents)}.`;
+  if (!membershipResult.alreadyCovered) {
+    detail += ` Tesseramento aggiunto automaticamente (${formatEuro(MEMBERSHIP_FEE_CENTS)}, non risultava coperto per la data del viaggio).`;
+  }
+  if (membershipResult.bonusCycleCreated) {
+    detail += " Emesso gratuitamente anche il ciclo di tesseramento successivo (tessera corta).";
+  }
 
   await sendEmail({
     to: NOTIFICATION_RECIPIENTS,
@@ -66,6 +98,7 @@ export async function createTripBooking(tripId: string, formData: FormData) {
       bookedByEmail: session.user.email ?? "",
       roomType: roomTypeLabel[data.roomType],
       guestNames: data.guestNames,
+      detail,
     }),
     type: "new-booking",
     tripId,
