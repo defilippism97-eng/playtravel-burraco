@@ -10,6 +10,7 @@ import { Lightbox } from "@/components/lightbox";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { googleMapsSearchUrl } from "@/lib/tournament-links";
+import { MyBooking } from "./prenotazione/my-booking";
 
 const badgeClass: Record<string, string> = {
   aperte: "bg-brand-green text-brand-cream hover:bg-brand-green",
@@ -37,6 +38,19 @@ export async function TripDetail({ id }: { id: string }) {
   if (!trip) notFound();
   const isAdmin = session?.user?.role === "ADMIN";
   if (trip.status !== "PUBLISHED" && !isAdmin) notFound();
+
+  const myBooking = session?.user
+    ? await prisma.tripBooking.findFirst({
+        where: { tripId: id, bookedByUserId: session.user.id, status: { not: "CANCELLED" } },
+        select: {
+          id: true,
+          status: true,
+          roomType: true,
+          guestNames: true,
+          specialRequests: true,
+        },
+      })
+    : null;
 
   const occupancy = computeTripOccupancy(trip.bookings);
   const badge = computeTripBadge({
@@ -97,19 +111,23 @@ export async function TripDetail({ id }: { id: string }) {
         </p>
 
         <div className="mt-2">
-          <Button asChild disabled={badge !== "aperte"}>
-            <Link
-              href={
-                session?.user
-                  ? `/vacanze/${trip.id}/prenotazione`
-                  : `/login?callbackUrl=${encodeURIComponent(`/vacanze/${trip.id}/prenotazione`)}`
-              }
-              aria-disabled={badge !== "aperte"}
-              className={badge !== "aperte" ? "pointer-events-none opacity-50" : ""}
-            >
-              {badge === "aperte" ? "Prenota questo viaggio" : "Prenotazioni non disponibili"}
-            </Link>
-          </Button>
+          {myBooking ? (
+            <MyBooking booking={myBooking} />
+          ) : (
+            <Button asChild disabled={badge !== "aperte"}>
+              <Link
+                href={
+                  session?.user
+                    ? `/vacanze/${trip.id}/prenotazione`
+                    : `/login?callbackUrl=${encodeURIComponent(`/vacanze/${trip.id}/prenotazione`)}`
+                }
+                aria-disabled={badge !== "aperte"}
+                className={badge !== "aperte" ? "pointer-events-none opacity-50" : ""}
+              >
+                {badge === "aperte" ? "Prenota questo viaggio" : "Prenotazioni non disponibili"}
+              </Link>
+            </Button>
+          )}
           {trip.maxParticipants != null && (
             <p className="mt-2 text-xs text-muted-foreground">
               {occupancy} / {trip.maxParticipants} posti occupati

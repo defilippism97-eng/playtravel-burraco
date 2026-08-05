@@ -98,14 +98,19 @@ export default async function IscrizionePage({
         <CardContent className="flex flex-col gap-4">
           <MyPairs
             tournamentId={tournamentId}
+            showBuffetOptIn={tournament.buffetMode === "OPZIONALE"}
             pairs={myPairs.map((p) => ({
               id: p.id,
               fantasyName: p.fantasyName,
               placed: p.tableId !== null,
-              players: p.registrations.map((r) => ({
+              registrations: p.registrations.map((r) => ({
+                id: r.id,
                 firstName: r.player.firstName,
                 lastName: r.player.lastName,
-                level: r.player.level,
+                declaredLevel: r.declaredLevel,
+                allowReassignment: r.allowReassignment,
+                buffetOptIn: r.buffetOptIn,
+                mine: r.registeredByUserId === userId,
               })),
             }))}
           />

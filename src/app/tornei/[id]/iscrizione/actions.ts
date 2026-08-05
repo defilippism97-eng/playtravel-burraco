@@ -6,7 +6,8 @@ import { requireApprovedUser } from "@/lib/require-approved-user";
 import {
   registerPair,
   registerSingle,
-  cancelPair,
+  cancelRegistration,
+  updateRegistration,
   proposePairing,
   acceptProposal,
   declineProposal,
@@ -18,6 +19,8 @@ import {
 import { playerSchema } from "@/lib/validation/player";
 import { sendEmail, NOTIFICATION_RECIPIENTS } from "@/lib/email";
 import { NewTournamentRegistrationEmail } from "@emails/new-tournament-registration-email";
+import { RegistrationChangedEmail } from "@emails/registration-changed-email";
+import { levelLabel } from "@/lib/level";
 import { z } from "zod";
 
 export type IscrizioneFormState = { error?: string } | undefined;
@@ -168,16 +171,89 @@ export async function registerPairAction(
   revalidatePath(`/tornei/${tournamentId}`);
 }
 
-export async function cancelPairAction(tournamentId: string, pairId: string) {
+export async function cancelRegistrationAction(tournamentId: string, registrationId: string) {
   const user = await requireApprovedUser();
+  let cancelled;
   try {
-    await cancelPair(pairId, user.id);
+    cancelled = await cancelRegistration(registrationId, user.id);
   } catch (error) {
     if (error instanceof NotOwnerError) throw new Error(error.message);
     throw error;
   }
+
+  await sendEmail({
+    to: NOTIFICATION_RECIPIENTS,
+    subject: `Cancellazione iscrizione: ${cancelled.tournament.title}`,
+    react: RegistrationChangedEmail({
+      eventTitle: cancelled.tournament.title,
+      eventTypeLabel: "torneo",
+      actionLabel: "Cancellazione iscrizione",
+      detail: `${cancelled.player.firstName} ${cancelled.player.lastName} è stato/a rimosso/a dal torneo.`,
+      changedByName: user.name ?? user.email ?? "un utente",
+      changedByEmail: user.email ?? "",
+    }),
+    type: "registration-cancelled",
+    tournamentId,
+    userId: user.id,
+  });
+
   revalidatePath(`/tornei/${tournamentId}/iscrizione`);
   revalidatePath(`/tornei/${tournamentId}`);
+}
+
+const editRegistrationSchema = z.object({
+  declaredLevel: levelEnum,
+  allowReassignment: z.string().optional(),
+  buffetOptIn: z.string().optional(),
+});
+
+export async function updateRegistrationAction(
+  tournamentId: string,
+  registrationId: string,
+  formData: FormData,
+) {
+  const user = await requireApprovedUser();
+  const parsed = editRegistrationSchema.safeParse({
+    declaredLevel: formData.get("declaredLevel"),
+    allowReassignment: formData.get("allowReassignment"),
+    buffetOptIn: formData.get("buffetOptIn"),
+  });
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? "Dati non validi.");
+  }
+
+  try {
+    await updateRegistration(registrationId, user.id, {
+      declaredLevel: parsed.data.declaredLevel,
+      allowReassignment: parsed.data.allowReassignment === "on",
+      buffetOptIn: parsed.data.buffetOptIn === "on",
+    });
+  } catch (error) {
+    if (error instanceof NotOwnerError) throw new Error(error.message);
+    throw error;
+  }
+
+  const registration = await prisma.registration.findUniqueOrThrow({
+    where: { id: registrationId },
+    include: { player: true, tournament: { select: { title: true } } },
+  });
+  await sendEmail({
+    to: NOTIFICATION_RECIPIENTS,
+    subject: `Modifica iscrizione: ${registration.tournament.title}`,
+    react: RegistrationChangedEmail({
+      eventTitle: registration.tournament.title,
+      eventTypeLabel: "torneo",
+      actionLabel: "Modifica iscrizione",
+      detail: `${registration.player.firstName} ${registration.player.lastName}: livello ${levelLabel[parsed.data.declaredLevel]}, ${parsed.data.allowReassignment === "on" ? "disponibile" : "non disponibile"} a cambiare tavolo${parsed.data.buffetOptIn === "on" ? ", buffet incluso" : ""}.`,
+      changedByName: user.name ?? user.email ?? "un utente",
+      changedByEmail: user.email ?? "",
+    }),
+    type: "registration-updated",
+    tournamentId,
+    userId: user.id,
+  });
+
+  revalidatePath(`/tornei/${tournamentId}/iscrizione`);
 }
 
 export async function proposePairingAction(

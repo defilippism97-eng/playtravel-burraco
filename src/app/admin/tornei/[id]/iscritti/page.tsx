@@ -85,12 +85,15 @@ export default async function IscrittiPage({
             {formatTournamentDateTime(tournament.dateTime)} · {totalRegistrations} iscritti
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline" size="sm">
             <a href={`/admin/tornei/${tournament.id}/export`}>Esporta XLSX</a>
           </Button>
           <Button asChild variant="outline" size="sm">
             <a href={`/admin/tornei/${tournament.id}/export?format=csv`}>CSV</a>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <a href={`/admin/tornei/${tournament.id}/contatti`}>Contatti</a>
           </Button>
         </div>
       </div>

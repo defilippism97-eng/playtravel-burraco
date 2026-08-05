@@ -9,6 +9,7 @@ import { computeTripOccupancy } from "@/lib/trip-status";
 import { roomTypeLabel } from "@/lib/trip-type";
 import { sendEmail, NOTIFICATION_RECIPIENTS } from "@/lib/email";
 import { NewTripBookingEmail } from "@emails/new-trip-booking-email";
+import { RegistrationChangedEmail } from "@emails/registration-changed-email";
 
 export async function createTripBooking(tripId: string, formData: FormData) {
   const session = await auth();
@@ -74,4 +75,96 @@ export async function createTripBooking(tripId: string, formData: FormData) {
   revalidatePath(`/vacanze/${tripId}`);
   revalidatePath(`/admin/vacanze/${tripId}/prenotazioni`);
   redirect(`/vacanze/${tripId}?prenotato=1`);
+}
+
+const editBookingSchema = tripBookingSchema.omit({ privacyAccepted: true });
+
+// Modifica la propria prenotazione (o quella delle persone aggiunte come
+// accompagnatori): stessa idea delle iscrizioni torneo, disponibile in
+// qualsiasi momento dalla scheda del viaggio.
+export async function updateTripBooking(bookingId: string, formData: FormData) {
+  const session = await auth();
+  if (!session?.user) throw new Error("Devi accedere.");
+
+  const booking = await prisma.tripBooking.findUnique({
+    where: { id: bookingId },
+    include: { trip: { select: { title: true } } },
+  });
+  if (!booking || booking.bookedByUserId !== session.user.id) {
+    throw new Error("Prenotazione non trovata.");
+  }
+
+  const parsed = editBookingSchema.safeParse({
+    roomType: formData.get("roomType"),
+    guestNames: formData.get("guestNames"),
+    specialRequests: formData.get("specialRequests"),
+  });
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? "Dati non validi.");
+  }
+
+  await prisma.tripBooking.update({
+    where: { id: bookingId },
+    data: {
+      roomType: parsed.data.roomType,
+      guestNames: parsed.data.guestNames,
+      specialRequests: parsed.data.specialRequests,
+    },
+  });
+
+  await sendEmail({
+    to: NOTIFICATION_RECIPIENTS,
+    subject: `Modifica prenotazione: ${booking.trip.title}`,
+    react: RegistrationChangedEmail({
+      eventTitle: booking.trip.title,
+      eventTypeLabel: "viaggio",
+      actionLabel: "Modifica prenotazione",
+      detail: `Camera ${roomTypeLabel[parsed.data.roomType]}, accompagnatori: ${parsed.data.guestNames.join(", ") || "nessuno"}.`,
+      changedByName: session.user.name ?? session.user.email ?? "un utente",
+      changedByEmail: session.user.email ?? "",
+    }),
+    type: "booking-updated",
+    tripId: booking.tripId,
+    userId: session.user.id,
+  });
+
+  revalidatePath(`/vacanze/${booking.tripId}`);
+  revalidatePath(`/admin/vacanze/${booking.tripId}/prenotazioni`);
+}
+
+export async function cancelTripBooking(bookingId: string) {
+  const session = await auth();
+  if (!session?.user) throw new Error("Devi accedere.");
+
+  const booking = await prisma.tripBooking.findUnique({
+    where: { id: bookingId },
+    include: { trip: { select: { title: true } } },
+  });
+  if (!booking || booking.bookedByUserId !== session.user.id) {
+    throw new Error("Prenotazione non trovata.");
+  }
+
+  await prisma.tripBooking.update({
+    where: { id: bookingId },
+    data: { status: "CANCELLED" },
+  });
+
+  await sendEmail({
+    to: NOTIFICATION_RECIPIENTS,
+    subject: `Cancellazione prenotazione: ${booking.trip.title}`,
+    react: RegistrationChangedEmail({
+      eventTitle: booking.trip.title,
+      eventTypeLabel: "viaggio",
+      actionLabel: "Cancellazione prenotazione",
+      detail: "La prenotazione è stata annullata dall'utente.",
+      changedByName: session.user.name ?? session.user.email ?? "un utente",
+      changedByEmail: session.user.email ?? "",
+    }),
+    type: "booking-cancelled",
+    tripId: booking.tripId,
+    userId: session.user.id,
+  });
+
+  revalidatePath(`/vacanze/${booking.tripId}`);
+  revalidatePath(`/admin/vacanze/${booking.tripId}/prenotazioni`);
 }

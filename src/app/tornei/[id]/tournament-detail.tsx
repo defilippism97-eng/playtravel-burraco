@@ -18,20 +18,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { FillBar } from "@/components/fill-bar";
 import { Lightbox } from "@/components/lightbox";
+import { formatEuro } from "@/lib/currency";
 
 const badgeClass: Record<string, string> = {
   aperte: "bg-brand-green text-brand-cream hover:bg-brand-green",
   "sold-out": "bg-muted-foreground text-background hover:bg-muted-foreground",
   chiuse: "bg-brand-red text-brand-cream hover:bg-brand-red",
 };
-
-function formatEuro(cents: number | null) {
-  if (cents == null) return null;
-  return (cents / 100).toLocaleString("it-IT", {
-    style: "currency",
-    currency: "EUR",
-  });
-}
 
 export async function TournamentDetail({ id }: { id: string }) {
   const [tournament, session] = await Promise.all([

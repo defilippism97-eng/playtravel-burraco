@@ -176,13 +176,44 @@ export async function registerSingle(params: {
   });
 }
 
-// Cancella una coppia (completa o aperta) — libera il suo capacitySlot.
-export async function cancelPair(pairId: string, requesterId: string) {
-  const pair = await prisma.pair.findUnique({ where: { id: pairId } });
-  if (!pair || pair.registeredByUserId !== requesterId) {
-    throw new NotOwnerError("Coppia non trovata.");
+// Cancella UN SOLO posto (una Registration), non l'intera coppia: dopo un
+// abbinamento dalla bacheca dei singoli, una coppia può contenere due
+// persone registrate da due utenti diversi — ognuno deve poter toccare
+// solo il proprio posto (o quello di chi ha aggiunto lui stesso), mai
+// quello di un iscritto indipendente. Se resta l'altro posto occupato, la
+// coppia torna "aperta" (in cerca di compagno); se era l'ultimo posto, la
+// coppia viene eliminata e il suo capacitySlot si libera.
+export async function cancelRegistration(registrationId: string, requesterId: string) {
+  const registration = await prisma.registration.findUnique({
+    where: { id: registrationId },
+    include: { player: true, tournament: { select: { title: true } } },
+  });
+  if (!registration || registration.registeredByUserId !== requesterId) {
+    throw new NotOwnerError("Iscrizione non trovata.");
   }
-  await prisma.pair.delete({ where: { id: pairId } });
+  await prisma.$transaction(async (tx) => {
+    await tx.registration.delete({ where: { id: registrationId } });
+    const remaining = await tx.registration.count({ where: { pairId: registration.pairId } });
+    if (remaining === 0) {
+      await tx.pair.delete({ where: { id: registration.pairId } });
+    }
+  });
+  return registration;
+}
+
+// Modifica i dati di UN SOLO posto (livello dichiarato, disponibilità a
+// cambiare tavolo, adesione al buffet) — stessa regola di appartenenza di
+// cancelRegistration.
+export async function updateRegistration(
+  registrationId: string,
+  requesterId: string,
+  data: { declaredLevel: Level; allowReassignment: boolean; buffetOptIn: boolean },
+) {
+  const registration = await prisma.registration.findUnique({ where: { id: registrationId } });
+  if (!registration || registration.registeredByUserId !== requesterId) {
+    throw new NotOwnerError("Iscrizione non trovata.");
+  }
+  return prisma.registration.update({ where: { id: registrationId }, data });
 }
 
 async function assertOpenPair(tx: Prisma.TransactionClient, pairId: string) {

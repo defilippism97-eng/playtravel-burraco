@@ -3,23 +3,38 @@
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/confirm-button";
+import { EditRegistrationDialog } from "./edit-registration-dialog";
 import { levelLabel } from "@/lib/level";
-import { cancelPairAction } from "./actions";
+import { cancelRegistrationAction } from "./actions";
+import type { Level } from "@/generated/prisma/enums";
+
+type MyRegistration = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  declaredLevel: Level;
+  allowReassignment: boolean;
+  buffetOptIn: boolean;
+  mine: boolean;
+};
 
 type MyPair = {
   id: string;
   fantasyName: string | null;
   placed: boolean;
-  players: { firstName: string; lastName: string; level: string }[];
+  registrations: MyRegistration[];
 };
 
 export function MyPairs({
   tournamentId,
   pairs,
+  showBuffetOptIn,
 }: {
   tournamentId: string;
   pairs: MyPair[];
+  showBuffetOptIn: boolean;
 }) {
   const router = useRouter();
 
@@ -34,40 +49,62 @@ export function MyPairs({
   return (
     <div className="flex flex-col divide-y rounded-md border">
       {pairs.map((pair) => (
-        <div key={pair.id} className="flex flex-wrap items-center justify-between gap-2 p-2 text-sm">
-          <div>
-            <span>
-              {pair.players
-                .map((p) => `${p.firstName} ${p.lastName} (${levelLabel[p.level as keyof typeof levelLabel]})`)
-                .join(" + ")}
-            </span>
-            {pair.players.length === 1 && (
-              <Badge variant="outline" className="ml-2">
-                In cerca di compagno
-              </Badge>
+        <div key={pair.id} className="flex flex-col gap-2 p-2 text-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            {pair.registrations.length === 1 && (
+              <Badge variant="outline">In cerca di compagno</Badge>
             )}
-            {pair.placed && (
-              <Badge variant="secondary" className="ml-2">
-                Tavolo assegnato
-              </Badge>
-            )}
+            {pair.placed && <Badge variant="secondary">Tavolo assegnato</Badge>}
             {pair.fantasyName && (
-              <p className="text-xs text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 Squadra: &quot;{pair.fantasyName}&quot;
-              </p>
+              </span>
             )}
           </div>
-          <ConfirmButton
-            triggerLabel="Annulla"
-            title="Annullare questa iscrizione?"
-            description="La coppia verrà rimossa dal torneo. Potrai iscriverti di nuovo in seguito, se restano posti liberi."
-            confirmLabel="Annulla iscrizione"
-            onConfirm={async () => {
-              await cancelPairAction(tournamentId, pair.id);
-              toast.success("Iscrizione annullata.");
-              router.refresh();
-            }}
-          />
+          {pair.registrations.map((r) => (
+            <div
+              key={r.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/40 p-2"
+            >
+              <span>
+                {r.firstName} {r.lastName} ({levelLabel[r.declaredLevel]})
+                {!r.mine && (
+                  <Badge variant="outline" className="ml-2 text-[10px]">
+                    Aggiunto/a da un altro iscritto
+                  </Badge>
+                )}
+              </span>
+              {r.mine && (
+                <div className="flex gap-1">
+                  <EditRegistrationDialog
+                    tournamentId={tournamentId}
+                    registrationId={r.id}
+                    playerLabel={`${r.firstName} ${r.lastName}`}
+                    declaredLevel={r.declaredLevel}
+                    allowReassignment={r.allowReassignment}
+                    buffetOptIn={r.buffetOptIn}
+                    showBuffetOptIn={showBuffetOptIn}
+                    trigger={
+                      <Button type="button" variant="ghost" size="sm">
+                        Modifica
+                      </Button>
+                    }
+                  />
+                  <ConfirmButton
+                    triggerLabel="Annulla"
+                    title={`Annullare l'iscrizione di ${r.firstName} ${r.lastName}?`}
+                    description="Se resta l'altro posto della coppia occupato, tornerà visibile nella bacheca dei singoli in cerca di compagno."
+                    confirmLabel="Annulla iscrizione"
+                    onConfirm={async () => {
+                      await cancelRegistrationAction(tournamentId, r.id);
+                      toast.success("Iscrizione annullata.");
+                      router.refresh();
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+          ))}
         </div>
       ))}
     </div>
