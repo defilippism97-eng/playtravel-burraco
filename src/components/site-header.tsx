@@ -80,7 +80,7 @@ export async function SiteHeader() {
                           href={`/tornei/${t.id}`}
                           className="flex flex-col gap-2 rounded-lg p-2 hover:bg-brand-cream/10 focus:bg-brand-cream/10"
                         >
-                          <div className="relative aspect-4/3 w-full overflow-hidden rounded-md bg-brand-navy-deep">
+                          <div className="relative aspect-3/4 w-full overflow-hidden rounded-md bg-brand-navy-deep">
                             {t.posterMedia ? (
                               <FocalImage
                                 media={t.posterMedia}
@@ -134,7 +134,7 @@ export async function SiteHeader() {
                           href={`/vacanze/${t.id}`}
                           className="flex flex-col gap-2 rounded-lg p-2 hover:bg-brand-cream/10 focus:bg-brand-cream/10"
                         >
-                          <div className="relative aspect-4/3 w-full overflow-hidden rounded-md bg-brand-navy-deep">
+                          <div className="relative aspect-3/4 w-full overflow-hidden rounded-md bg-brand-navy-deep">
                             {t.posterMedia ? (
                               <FocalImage
                                 media={t.posterMedia}

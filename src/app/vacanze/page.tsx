@@ -82,7 +82,7 @@ export default async function VacanzePage({
               href={`/vacanze/${trip.id}`}
               className="group flex flex-col gap-2 overflow-hidden rounded-xl border transition-colors hover:bg-muted/50"
             >
-              <div className="relative aspect-4/3 w-full overflow-hidden bg-muted">
+              <div className="relative aspect-3/4 w-full overflow-hidden bg-muted">
                 {trip.posterMedia ? (
                   <FocalImage
                     media={trip.posterMedia}

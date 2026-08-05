@@ -52,8 +52,33 @@ export async function TournamentDetail({ id }: { id: string }) {
     occupiedPairs,
   });
 
-  const feeTournament = formatEuro(tournament.feeTournamentCents);
-  const feeBuffet = formatEuro(tournament.feeBuffetCents);
+  // Unica fonte di verità per prezzo totale e dettaglio: il totale è
+  // sempre e solo la somma delle voci che lo compongono, mai un valore
+  // ricalcolato a parte che potrebbe disallinearsi da quanto mostrato.
+  type FeeLine = { label: string; cents: number; countsTowardTotal: boolean; note?: string };
+  const feeLines: FeeLine[] = [];
+  if (tournament.feeTournamentCents != null) {
+    feeLines.push({
+      label: "Quota torneo",
+      cents: tournament.feeTournamentCents,
+      countsTowardTotal: true,
+    });
+  }
+  if (tournament.buffetMode !== "NESSUNO" && tournament.feeBuffetCents != null) {
+    feeLines.push({
+      label: "Quota buffet",
+      cents: tournament.feeBuffetCents,
+      countsTowardTotal: tournament.buffetMode === "OBBLIGATORIO",
+      note:
+        tournament.buffetMode === "OBBLIGATORIO"
+          ? "(compresa per tutti)"
+          : "(facoltativa, scegli in iscrizione)",
+    });
+  }
+  const totalCents = feeLines
+    .filter((l) => l.countsTowardTotal)
+    .reduce((sum, l) => sum + l.cents, 0);
+  const hasOptionalBuffet = feeLines.some((l) => !l.countsTowardTotal);
 
   return (
     <div className="flex flex-col gap-6">
@@ -102,31 +127,23 @@ export async function TournamentDetail({ id }: { id: string }) {
           </p>
           <p className="text-sm text-muted-foreground">{tournament.venue.address}</p>
 
-          {(feeTournament || feeBuffet) && (
+          {feeLines.length > 0 && (
             <div className="mt-1 flex flex-col gap-1">
               <p className="text-xl font-semibold">
-                {formatEuro(
-                  (tournament.feeTournamentCents ?? 0) +
-                    (tournament.buffetMode === "OBBLIGATORIO"
-                      ? (tournament.feeBuffetCents ?? 0)
-                      : 0),
-                )}
-                {tournament.buffetMode === "OPZIONALE" && (
+                {formatEuro(totalCents)}
+                {hasOptionalBuffet && (
                   <span className="ml-1 text-sm font-normal text-muted-foreground">
                     + buffet facoltativo
                   </span>
                 )}
               </p>
               <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-                {feeTournament && <span>Quota torneo: {feeTournament}</span>}
-                {feeBuffet && (
-                  <span>
-                    Quota buffet: {feeBuffet}
-                    {tournament.buffetMode === "OBBLIGATORIO" && " (compresa per tutti)"}
-                    {tournament.buffetMode === "OPZIONALE" &&
-                      " (facoltativa, scegli in iscrizione)"}
+                {feeLines.map((l) => (
+                  <span key={l.label}>
+                    {l.label}: {formatEuro(l.cents)}
+                    {l.note && ` ${l.note}`}
                   </span>
-                )}
+                ))}
               </div>
             </div>
           )}

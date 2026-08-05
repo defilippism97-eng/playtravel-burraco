@@ -105,7 +105,7 @@ function FeaturedTile({
   return (
     <Link
       href={href}
-      className="group relative flex aspect-4/3 w-[78vw] shrink-0 snap-start flex-col justify-end overflow-hidden rounded-2xl border border-border bg-brand-navy-deep sm:w-[calc((100%-2rem)/2.4)]"
+      className="group relative flex aspect-3/4 w-[62vw] shrink-0 snap-start flex-col justify-end overflow-hidden rounded-2xl border border-border bg-brand-navy-deep sm:w-[calc((100%-3rem)/3.4)]"
     >
       {poster && (
         <FocalImage

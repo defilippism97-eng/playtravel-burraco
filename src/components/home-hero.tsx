@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Spade, Palmtree } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FocalImage } from "@/components/focal-image";
 
@@ -38,47 +39,54 @@ export function HomeHero({
             className="absolute inset-0"
             style={{
               backgroundImage: [
-                "linear-gradient(100deg, rgba(20,40,56,0.88) 0%, rgba(20,40,56,0.72) 30%, rgba(20,40,56,0.25) 55%, transparent 72%)",
-                "linear-gradient(to top, rgba(20,40,56,0.55) 0%, transparent 45%)",
+                "linear-gradient(105deg, rgba(12,26,38,0.92) 0%, rgba(12,26,38,0.8) 38%, rgba(12,26,38,0.35) 62%, transparent 80%)",
+                "linear-gradient(to top, rgba(12,26,38,0.75) 0%, rgba(12,26,38,0.15) 55%, transparent 75%)",
               ].join(", "),
             }}
           />
         </>
       )}
-      <div className="relative mx-auto flex max-w-3xl flex-col gap-5 px-4 py-16 sm:py-24">
-        <p
-          className="font-[family-name:var(--font-display)] text-xs font-semibold uppercase tracking-[0.2em] text-brand-gold"
-          style={media ? { textShadow: "0 1px 12px rgba(0,0,0,0.5)" } : undefined}
+      <div
+        className={`relative mx-auto flex max-w-3xl flex-col gap-5 px-4 py-16 sm:py-24 ${media ? "min-h-[420px] justify-center sm:min-h-[520px]" : ""}`}
+      >
+        {/* Pannello sfumato/sfocato dietro al testo: garantisce leggibilità
+            indipendentemente da quanto è "chiara" la foto in quel punto,
+            invece di affidarsi solo alla sfumatura sull'intera immagine. */}
+        <div
+          className={
+            media
+              ? "flex flex-col gap-4 rounded-2xl bg-brand-navy-deep/40 p-5 backdrop-blur-[2px] sm:p-6"
+              : "flex flex-col gap-4"
+          }
         >
-          {eyebrow}
-        </p>
-        <h1
-          className="max-w-xl font-[family-name:var(--font-display)] text-4xl font-semibold leading-[1.1] text-brand-cream text-balance sm:text-5xl"
-          style={media ? { textShadow: "0 2px 16px rgba(0,0,0,0.55)" } : undefined}
-        >
-          {title}
-        </h1>
-        <p
-          className="max-w-md text-brand-cream/75"
-          style={media ? { textShadow: "0 1px 10px rgba(0,0,0,0.5)" } : undefined}
-        >
-          {subtitle}
-        </p>
+          <p className="font-[family-name:var(--font-display)] text-xs font-semibold uppercase tracking-[0.2em] text-brand-gold">
+            {eyebrow}
+          </p>
+          <h1 className="max-w-xl font-[family-name:var(--font-display)] text-4xl font-semibold leading-[1.1] text-brand-cream text-balance sm:text-5xl">
+            {title}
+          </h1>
+          <p className="max-w-md text-brand-cream/85">{subtitle}</p>
+        </div>
         <div className="mt-2 flex flex-wrap gap-3">
           <Button
             asChild
             size="lg"
-            className="bg-brand-red text-brand-cream hover:bg-brand-red/90"
+            className="gap-2 bg-brand-red text-brand-cream hover:bg-brand-red/90"
           >
-            <Link href="/tornei">Gioca con Noi (Tornei)</Link>
+            <Link href="/tornei">
+              <Spade className="size-4" />
+              Gioca con Noi (Tornei)
+            </Link>
           </Button>
           <Button
             asChild
             size="lg"
-            variant="outline"
-            className="border-brand-gold/50 bg-transparent text-brand-gold hover:bg-brand-gold/10 hover:text-brand-gold"
+            className="gap-2 bg-brand-gold text-brand-navy-deep hover:bg-brand-gold/90"
           >
-            <Link href="/vacanze">Parti con Noi (Vacanze)</Link>
+            <Link href="/vacanze">
+              <Palmtree className="size-4" />
+              Parti con Noi (Vacanze)
+            </Link>
           </Button>
         </div>
       </div>
