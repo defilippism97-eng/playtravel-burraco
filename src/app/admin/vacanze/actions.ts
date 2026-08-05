@@ -6,6 +6,9 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
 import { tripSchema } from "@/lib/validation/trip";
 import { createMediaFromUpload } from "@/lib/media";
+import { getTripNotificationTargets } from "@/lib/notify-registrants";
+import { sendEmail } from "@/lib/email";
+import { EventUpdateEmail } from "@emails/event-update-email";
 
 function parseTripForm(formData: FormData) {
   const parsed = tripSchema.safeParse({
@@ -215,4 +218,32 @@ export async function setTripBookingStatus(
     data: { status },
   });
   revalidatePath(`/admin/vacanze/${booking.tripId}/prenotazioni`);
+}
+
+// Notifica manuale dell'admin ai prenotati attuali (annullamento evento,
+// cambio data/sede o altra informazione rilevante).
+export async function notifyTripRegistrants(
+  tripId: string,
+  subject: string,
+  message: string,
+) {
+  await requireAdmin();
+  const trip = await prisma.trip.findUniqueOrThrow({
+    where: { id: tripId },
+    select: { title: true },
+  });
+  const { emails } = await getTripNotificationTargets(tripId);
+
+  let sent = 0;
+  for (const email of emails) {
+    const ok = await sendEmail({
+      to: email,
+      subject,
+      react: EventUpdateEmail({ eventTitle: trip.title, message }),
+      type: "event-update",
+      tripId,
+    });
+    if (ok) sent++;
+  }
+  return { sent };
 }

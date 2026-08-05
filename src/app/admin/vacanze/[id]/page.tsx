@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { toLocalDateInput } from "@/lib/datetime";
+import { toLocalDateInput, formatDateRange } from "@/lib/datetime";
 import {
   Card,
   CardContent,
@@ -11,6 +11,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { MediaFieldEditor } from "@/components/media-field-editor";
 import { GalleryManager } from "@/components/gallery-manager";
+import { NotifyRegistrantsDialog } from "@/components/notify-registrants-dialog";
+import { getTripNotificationTargets } from "@/lib/notify-registrants";
 import { TripForm } from "../trip-form";
 import {
   uploadTripPoster,
@@ -19,6 +21,7 @@ import {
   restoreTripImage,
   permanentlyDeleteTripImage,
   moveTripImage,
+  notifyTripRegistrants,
 } from "../actions";
 import { StatusActions } from "./status-actions";
 
@@ -28,17 +31,40 @@ export default async function AdminVacanzaPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const trip = await prisma.trip.findUnique({
-    where: { id },
-    include: {
-      posterMedia: true,
-      gallery: { orderBy: { order: "asc" }, include: { media: true } },
-    },
-  });
+  const [trip, notifyTargets] = await Promise.all([
+    prisma.trip.findUnique({
+      where: { id },
+      include: {
+        posterMedia: true,
+        gallery: { orderBy: { order: "asc" }, include: { media: true } },
+      },
+    }),
+    getTripNotificationTargets(id),
+  ]);
   if (!trip) notFound();
 
   const activeGallery = trip.gallery.filter((g) => !g.deletedAt);
   const trashedGallery = trip.gallery.filter((g) => g.deletedAt);
+
+  const dateFormatted = formatDateRange(trip.dateStart, trip.dateEnd);
+  const notifyTemplates = [
+    {
+      label: "Evento annullato",
+      text: `Il viaggio "${trip.title}" previsto per ${dateFormatted} è stato annullato. Ci scusiamo per il disagio.`,
+    },
+    {
+      label: "Data modificata",
+      text: `Attenzione: le date del viaggio "${trip.title}" sono cambiate: ${dateFormatted}. Destinazione invariata: ${trip.location}.`,
+    },
+    {
+      label: "Destinazione/sede modificata",
+      text: `Attenzione: il viaggio "${trip.title}" ha una destinazione/sede diversa: ${trip.location}${trip.address ? ` (${trip.address})` : ""}. Date invariate: ${dateFormatted}.`,
+    },
+    {
+      label: "Altra informazione",
+      text: `Aggiornamento sul viaggio "${trip.title}" (${dateFormatted}, ${trip.location}):\n\n`,
+    },
+  ];
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-8">
@@ -62,6 +88,15 @@ export default async function AdminVacanzaPage({
               Gestisci prenotazioni
             </Link>
           </Button>
+          <NotifyRegistrantsDialog
+            eventId={trip.id}
+            emailCount={notifyTargets.emails.length}
+            totalPeople={notifyTargets.totalPeople}
+            reachableWithoutEmail={notifyTargets.reachableWithoutEmail}
+            defaultSubject={`Aggiornamento: ${trip.title}`}
+            templates={notifyTemplates}
+            notifyAction={notifyTripRegistrants}
+          />
         </CardContent>
       </Card>
 

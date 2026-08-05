@@ -7,6 +7,9 @@ import { requireAdmin } from "@/lib/require-admin";
 import { tournamentSchema } from "@/lib/validation/tournament";
 import { venueSchema } from "@/lib/validation/venue";
 import { createMediaFromUpload } from "@/lib/media";
+import { getTournamentNotificationTargets } from "@/lib/notify-registrants";
+import { sendEmail } from "@/lib/email";
+import { EventUpdateEmail } from "@emails/event-update-email";
 import type { Prisma } from "@/generated/prisma/client";
 
 // In fase di creazione/modifica torneo l'admin sceglie una sede già in
@@ -202,4 +205,33 @@ export async function uploadPoster(tournamentId: string, formData: FormData) {
   revalidatePath(`/tornei/${tournamentId}`);
   revalidatePath("/tornei");
   revalidatePath("/");
+}
+
+// Notifica manuale dell'admin agli iscritti attuali (annullamento evento,
+// cambio data/orario/sede o altra informazione rilevante) — testo libero,
+// precompilato lato pagina in base al motivo scelto.
+export async function notifyTournamentRegistrants(
+  tournamentId: string,
+  subject: string,
+  message: string,
+) {
+  await requireAdmin();
+  const tournament = await prisma.tournament.findUniqueOrThrow({
+    where: { id: tournamentId },
+    select: { title: true },
+  });
+  const { emails } = await getTournamentNotificationTargets(tournamentId);
+
+  let sent = 0;
+  for (const email of emails) {
+    const ok = await sendEmail({
+      to: email,
+      subject,
+      react: EventUpdateEmail({ eventTitle: tournament.title, message }),
+      type: "event-update",
+      tournamentId,
+    });
+    if (ok) sent++;
+  }
+  return { sent };
 }
