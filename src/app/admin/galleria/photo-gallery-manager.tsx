@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmButton } from "@/components/confirm-button";
 import { focalObjectPosition } from "@/lib/focal-position";
+import { compressVideoIfNeeded } from "@/lib/client-video-compress";
 import { XIcon, ArrowUpIcon, ArrowDownIcon, RotateCcwIcon, PlayIcon } from "lucide-react";
 import type { GalleryCategory } from "@/generated/prisma/enums";
 import {
@@ -34,6 +35,7 @@ export function PhotoGalleryManager({
 }) {
   const [isPending, startTransition] = useTransition();
   const [showTrash, setShowTrash] = useState(false);
+  const [compressProgress, setCompressProgress] = useState<number | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
   function run(fn: () => Promise<void>) {
@@ -113,6 +115,16 @@ export function PhotoGalleryManager({
         ref={formRef}
         action={(formData) =>
           run(async () => {
+            const file = formData.get("file");
+            if (file instanceof File && file.type.startsWith("video/")) {
+              setCompressProgress(0);
+              try {
+                const compressed = await compressVideoIfNeeded(file, setCompressProgress);
+                formData.set("file", compressed);
+              } finally {
+                setCompressProgress(null);
+              }
+            }
             await addGalleryPost(category, formData);
             formRef.current?.reset();
           })
@@ -122,12 +134,17 @@ export function PhotoGalleryManager({
         <input type="file" name="file" accept="image/*,video/*" required className="text-sm" />
         <Input name="caption" placeholder="Didascalia (facoltativa)" className="sm:max-w-xs" />
         <Button type="submit" size="sm" variant="outline" disabled={isPending}>
-          {isPending ? "Caricamento…" : "Aggiungi"}
+          {compressProgress != null
+            ? `Compressione video… ${Math.round(compressProgress * 100)}%`
+            : isPending
+              ? "Caricamento…"
+              : "Aggiungi"}
         </Button>
       </form>
       <p className="text-xs text-muted-foreground">
-        Video fino a 60MB (nessuna compressione automatica in questa versione:
-        comprimili prima di caricarli).
+        Video fino a 60MB. I video oltre 8MB vengono compressi
+        automaticamente nel browser prima del caricamento (può richiedere
+        qualche minuto per file grandi).
       </p>
 
       <div className="mt-2 flex flex-col gap-2 border-t pt-3">
